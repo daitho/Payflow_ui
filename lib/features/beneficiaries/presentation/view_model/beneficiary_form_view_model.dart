@@ -30,6 +30,13 @@ class BeneficiaryFormViewModel extends ChangeNotifier {
     return List.unmodifiable(byId.values);
   }
   bool get isBankAccount => operators.any((o) => o.id == operatorId && o.isBankAccount);
+  String? get _singleBankOperatorId {
+    final available = operators;
+    return available.length == 1 && available.single.isBankAccount
+        ? available.single.id
+        : null;
+  }
+
   Future<void> load() async {
     final generation = ++_generation;
     loading = true;
@@ -42,9 +49,17 @@ class BeneficiaryFormViewModel extends ChangeNotifier {
       catalog = result;
       original = contact;
       countryId = contact?.countryId;
-      operatorId = operators.any((o) => o.id == contact?.operatorId)
-          ? contact?.operatorId
-          : null;
+      // A sole bank destination can be shown immediately for a new contact.
+      // Editing must retain an unavailable choice as unselected.
+      if (contact == null && result.countries.length == 1) {
+        countryId = result.countries.single.id;
+        if (_singleBankOperatorId == null) countryId = null;
+      }
+      operatorId = contact == null
+          ? _singleBankOperatorId
+          : operators.any((o) => o.id == contact.operatorId)
+              ? contact.operatorId
+              : null;
       gender = contact?.gender;
     } catch (e) {
       if (!_disposed && generation == _generation)
@@ -65,7 +80,7 @@ class BeneficiaryFormViewModel extends ChangeNotifier {
       return;
     }
     countryId = value;
-    operatorId = null;
+    operatorId = _singleBankOperatorId;
     notifyListeners();
   }
 

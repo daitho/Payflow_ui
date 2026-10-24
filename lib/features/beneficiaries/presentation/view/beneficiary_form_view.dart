@@ -174,7 +174,7 @@ class _BeneficiaryFormViewState extends State<BeneficiaryFormView> {
     final dialCode = RegExp(r'^[1-9][0-9]{0,2}$').hasMatch(dialDigits)
         ? '+$dialDigits'
         : '';
-    if (vm.ready && !_initialized) {
+    if (vm.ready && countries.isNotEmpty && !_initialized) {
       _name.text = vm.original?.fullName ?? '';
       _iban.text = vm.original?.iban ?? '';
       final storedPhone = (vm.original?.phoneE164 ?? '').replaceAll(
@@ -277,6 +277,31 @@ class _BeneficiaryFormViewState extends State<BeneficiaryFormView> {
                       Text(beneficiaryError(l10n, vm.error!)),
                       TextButton(onPressed: vm.load, child: Text(l10n.retry)),
                     ],
+                  ),
+                ),
+              )
+            : countries.isEmpty
+            ? SafeArea(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      key: const ValueKey('beneficiary-empty-catalog'),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.public, size: 48),
+                        const SizedBox(height: 16),
+                        Text(
+                          l10n.contactNoOperators,
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        TextButton(
+                          onPressed: vm.load,
+                          child: Text(l10n.retry),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               )
@@ -442,11 +467,6 @@ class _BeneficiaryFormViewState extends State<BeneficiaryFormView> {
                                   _ => null,
                                 }),
                         ),
-                        if (countries.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 16),
-                            child: Text(l10n.contactNoOperators),
-                          ),
                         if (phoneOnlyUnavailable)
                           Padding(
                             padding: const EdgeInsets.only(top: 16),

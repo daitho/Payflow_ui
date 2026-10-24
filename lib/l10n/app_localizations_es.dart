@@ -841,8 +841,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Introduce el número con su prefijo internacional, p. ej., +237…';
 
   @override
-  String get contactNoOperators =>
-      'No hay servicios de dinero móvil disponibles.';
+  String get contactNoOperators => 'Actualmente no hay destinos de recepción disponibles para tu cuenta.';
 
   @override
   String get contactNetworkError => 'Conexión no disponible. Comprueba tu red.';
@@ -864,8 +863,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se puede completar esta acción. Inténtalo de nuevo.';
 
   @override
-  String get contactUnavailable =>
-      'Este destino no se puede editar en el formulario de dinero móvil.';
+  String get contactUnavailable => 'Este método de recepción no está disponible actualmente.';
 
   @override
   String get transferSendTitle => 'Enviar dinero';

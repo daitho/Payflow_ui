@@ -1641,7 +1641,7 @@ abstract class AppLocalizations {
   /// No description provided for @contactNoOperators.
   ///
   /// In en, this message translates to:
-  /// **'No Mobile Money services available.'**
+  /// **'No receiving destinations are currently available for your account.'**
   String get contactNoOperators;
 
   /// No description provided for @contactNetworkError.
@@ -1677,7 +1677,7 @@ abstract class AppLocalizations {
   /// No description provided for @contactUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'This destination cannot be edited in the Mobile Money form.'**
+  /// **'This receiving method is currently unavailable.'**
   String get contactUnavailable;
 
   /// No description provided for @transferSendTitle.

@@ -825,7 +825,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get contactPhoneInvalid => 'देश कोड सहित नंबर दर्ज करें, जैसे +237…';
 
   @override
-  String get contactNoOperators => 'कोई मोबाइल मनी सेवा उपलब्ध नहीं है।';
+  String get contactNoOperators => 'आपके खाते के लिए फ़िलहाल कोई प्राप्तकर्ता गंतव्य उपलब्ध नहीं है।';
 
   @override
   String get contactNetworkError =>
@@ -847,8 +847,7 @@ class AppLocalizationsHi extends AppLocalizations {
       'यह कार्रवाई पूरी नहीं हो सकी। फिर प्रयास करें।';
 
   @override
-  String get contactUnavailable =>
-      'इस गंतव्य को मोबाइल मनी फ़ॉर्म में संपादित नहीं किया जा सकता।';
+  String get contactUnavailable => 'यह प्राप्ति विधि फ़िलहाल उपलब्ध नहीं है।';
 
   @override
   String get transferSendTitle => 'पैसे भेजें';

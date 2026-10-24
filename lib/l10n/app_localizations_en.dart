@@ -828,7 +828,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Enter the number with its country code, e.g. +237…';
 
   @override
-  String get contactNoOperators => 'No Mobile Money services available.';
+  String get contactNoOperators => 'No receiving destinations are currently available for your account.';
 
   @override
   String get contactNetworkError =>
@@ -851,8 +851,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Unable to complete this action. Please try again.';
 
   @override
-  String get contactUnavailable =>
-      'This destination cannot be edited in the Mobile Money form.';
+  String get contactUnavailable => 'This receiving method is currently unavailable.';
 
   @override
   String get transferSendTitle => 'Send money';

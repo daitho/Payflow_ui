@@ -839,7 +839,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Saisissez le numéro avec son indicatif, par exemple +237…';
 
   @override
-  String get contactNoOperators => 'Aucun service Mobile Money disponible.';
+  String get contactNoOperators => 'Aucune destination de réception disponible pour votre compte actuellement.';
 
   @override
   String get contactNetworkError =>
@@ -861,8 +861,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible de terminer cette action. Réessayez.';
 
   @override
-  String get contactUnavailable =>
-      'Cette destination n’est pas modifiable dans le formulaire Mobile Money.';
+  String get contactUnavailable => 'Ce mode de réception n’est pas disponible actuellement.';
 
   @override
   String get transferSendTitle => 'Envoyer de l\'argent';

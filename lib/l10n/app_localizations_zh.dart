@@ -789,7 +789,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contactPhoneInvalid => '请输入带国家/地区代码的号码，例如 +237…';
 
   @override
-  String get contactNoOperators => '没有可用的移动钱包服务。';
+  String get contactNoOperators => '您的账户目前没有可用的收款目的地。';
 
   @override
   String get contactNetworkError => '网络连接不可用，请检查网络。';
@@ -807,7 +807,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contactServerError => '无法完成此操作，请重试。';
 
   @override
-  String get contactUnavailable => '无法在移动钱包表单中编辑此收款方式。';
+  String get contactUnavailable => '此收款方式目前不可用。';
 
   @override
   String get transferSendTitle => '汇款';
