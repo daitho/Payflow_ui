@@ -16,7 +16,6 @@ class PayflowNavigationItem {
 
 class PayflowBottomNavigation extends StatelessWidget {
   static const Color _selectedColor = Color(0xFF008B80);
-  static const Color _unselectedColor = Color(0xFF302C2A);
 
   final int selectedIndex;
   final double collapseProgress;
@@ -70,7 +69,7 @@ class PayflowBottomNavigation extends StatelessWidget {
             child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
               child: Material(
-                color: Colors.white.withValues(
+                color: Theme.of(context).colorScheme.surface.withValues(
                   alpha: lerpDouble(.58, .78, progress)!,
                 ),
                 child: Stack(
@@ -154,7 +153,7 @@ class _NavigationItemView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const selectedColor = PayflowBottomNavigation._selectedColor;
-    const unselectedColor = PayflowBottomNavigation._unselectedColor;
+    final unselectedColor = Theme.of(context).colorScheme.onSurface;
 
     return Semantics(
       button: true,
@@ -174,7 +173,7 @@ class _NavigationItemView extends StatelessWidget {
             margin: const EdgeInsets.symmetric(horizontal: 1),
             decoration: BoxDecoration(
               color: selected
-                  ? const Color(0xFFF0F3F2).withValues(
+                  ? Theme.of(context).colorScheme.surfaceContainerLow.withValues(
                       alpha: 1 - collapseProgress,
                     )
                   : Colors.transparent,

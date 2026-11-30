@@ -46,8 +46,8 @@ class RecentBeneficiariesSection extends StatelessWidget {
 
         Text(
           l10n.homeRecentBeneficiaries,
-          style: const TextStyle(
-            color: Color(0xFF272321),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurface,
             fontSize: 16,
             fontWeight: FontWeight.w700,
           ),
@@ -187,7 +187,7 @@ class _BeneficiaryItem extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.all(2),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.surface,
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
@@ -219,7 +219,7 @@ class _BeneficiaryItem extends StatelessWidget {
                 style: TextStyle(
                   color: selected
                       ? const Color(0xFFFF8A00)
-                      : const Color(0xFF4B4542),
+                      : Theme.of(context).colorScheme.onSurface,
                   fontSize: 12,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 ),
@@ -254,13 +254,13 @@ class _MoreBeneficiariesItem extends StatelessWidget {
           Container(
             width: 52,
             height: 52,
-            decoration: const BoxDecoration(
-              color: Color(0xFFE6E5E4),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.outlineVariant,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.add_rounded,
-              color: Color(0xFF37322F),
+              color: Theme.of(context).colorScheme.onSurface,
               size: 28,
             ),
           ),
@@ -270,8 +270,8 @@ class _MoreBeneficiariesItem extends StatelessWidget {
           Text(
             l10n.homeSeeMore,
             maxLines: 1,
-            style: const TextStyle(
-              color: Color(0xFF514A46),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 12,
               fontWeight: FontWeight.w500,
             ),
@@ -303,13 +303,13 @@ class _EmptyBeneficiaries extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFEAE5E2)),
+            border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
           ),
           child: Text(
             message,
-            style: const TextStyle(color: Color(0xFF847C78), fontSize: 13),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13),
           ),
         ),
 

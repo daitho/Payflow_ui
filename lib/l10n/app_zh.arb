@@ -75,6 +75,7 @@
   "security": "安全",
   "securityAndPrivacy": "安全与隐私",
   "securityAndPrivacySubtitle": "密码、生物识别和会话",
+  "darkMode": "深色模式",
   "preferences": "偏好设置",
   "notificationPreferences": "通知偏好",
   "notificationPreferencesSubtitle": "管理您的提醒和消息",

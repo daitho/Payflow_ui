@@ -60,7 +60,6 @@ class _HomePageState extends State<HomePage> {
     final l10n = AppLocalizations.of(context);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F7F6),
       extendBody: true,
       body: Stack(
         children: [
@@ -375,12 +374,12 @@ class _ComingSoonPage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 42, color: const Color(0xFFAAA29E)),
+            Icon(icon, size: 42, color: Theme.of(context).colorScheme.onSurfaceVariant),
             const SizedBox(height: 12),
             Text(
               l10n.comingSoon,
-              style: const TextStyle(
-                color: Color(0xFF756D69),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
               ),

@@ -20,7 +20,7 @@ class TransferHistorySummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Material(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       elevation: 8,
       child: SafeArea(
         top: false,
@@ -40,8 +40,8 @@ class TransferHistorySummary extends StatelessWidget {
                       children: [
                         Text(
                           l10n.transferCountLabel,
-                          style: const TextStyle(
-                            color: Color(0xFF948C88),
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                             fontSize: 12,
                           ),
                         ),
@@ -53,8 +53,8 @@ class TransferHistorySummary extends StatelessWidget {
                           ),
                           Text(
                             l10n.transferSentTotalLabel,
-                            style: const TextStyle(
-                              color: Color(0xFF948C88),
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                               fontSize: 11,
                             ),
                           ),

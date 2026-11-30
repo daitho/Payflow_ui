@@ -91,8 +91,6 @@ class _SplashViewState extends State<SplashView> {
     final AppLocalizations l10n = AppLocalizations.of(context);
 
     return Scaffold(
-      backgroundColor: Colors.white,
-
       body: SafeArea(
         child: Center(
           child: Padding(
@@ -137,10 +135,10 @@ class _SplashViewState extends State<SplashView> {
           Text(
             l10n.startupConnectionError,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               height: 1.4,
-              color: Color(0xFF665F5B),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
 
@@ -185,10 +183,10 @@ class _SplashViewState extends State<SplashView> {
           Text(
             l10n.biometricUnlockFailed,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               height: 1.4,
-              color: Color(0xFF665F5B),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
 
@@ -217,10 +215,10 @@ class _SplashViewState extends State<SplashView> {
 
           const SizedBox(height: 32),
 
-          const Icon(
+          Icon(
             Icons.fingerprint_rounded,
             size: 52,
-            color: Color(0xFF8A8481),
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
 
           const SizedBox(height: 18),
@@ -228,10 +226,10 @@ class _SplashViewState extends State<SplashView> {
           Text(
             l10n.biometricUnlockUnavailable,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               height: 1.4,
-              color: Color(0xFF665F5B),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
 

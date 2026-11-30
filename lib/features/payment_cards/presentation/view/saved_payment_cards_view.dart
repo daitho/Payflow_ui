@@ -13,7 +13,6 @@ class SavedPaymentCardsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.watch<SavedPaymentCardsViewModel>();
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F7F6),
       appBar: AppBar(title: Text(cardText(context, 'title'))),
       body: vm.loading && vm.cards.isEmpty
           ? const Center(child: CircularProgressIndicator())
@@ -23,7 +22,7 @@ class SavedPaymentCardsView extends StatelessWidget {
                 Text(cardText(context, 'intro')),
                 const SizedBox(height: 8),
                 Text(cardText(context, vm.stripeEnabled ? 'stripeNotice' : 'notice'),
-                    style: const TextStyle(color: Color(0xFF777274), fontSize: 12)),
+                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
                 if (vm.stripeEnabled && !vm.stripeSupported) ...[
                   const SizedBox(height: 12),
                   Text(cardText(context, 'stripeUnsupported')),
@@ -179,7 +178,7 @@ class _AddCardFormState extends State<_AddCardForm> {
                 style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
             const SizedBox(height: 12),
             Text(cardText(context, 'notice'),
-                style: const TextStyle(color: Color(0xFF777274), fontSize: 12)),
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
             const SizedBox(height: 20),
             TextFormField(
               controller: _holder,

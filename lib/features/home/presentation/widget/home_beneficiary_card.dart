@@ -77,7 +77,7 @@ class _HomeBeneficiaryCardState extends State<HomeBeneficiaryCard> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.surface, AppColors.primary.withValues(alpha: .035)],
+          colors: [Theme.of(context).colorScheme.surfaceContainerLow, AppColors.primary.withValues(alpha: .035)],
         ),
         border: Border.all(color: AppColors.secondary.withValues(alpha: .14)),
         boxShadow: [
@@ -228,8 +228,8 @@ class _PaymentNetwork extends StatelessWidget {
         maxLines: 3,
         overflow: TextOverflow.ellipsis,
         textAlign: TextAlign.center,
-        style: const TextStyle(
-          color: AppColors.textSecondary,
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
           fontSize: 12,
           height: 1.4,
           fontWeight: FontWeight.w500,
@@ -276,8 +276,8 @@ class _BeneficiaryDetails extends StatelessWidget {
                   beneficiary.displayName,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     height: 1.2,
@@ -289,8 +289,8 @@ class _BeneficiaryDetails extends StatelessWidget {
                     phone,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 13,
                     ),
                   ),

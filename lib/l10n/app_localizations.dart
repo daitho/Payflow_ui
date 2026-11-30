@@ -506,6 +506,9 @@ abstract class AppLocalizations {
   /// **'Password, biometrics and sessions'**
   String get securityAndPrivacySubtitle;
 
+  /// Label for the dark mode switch.
+  String get darkMode;
+
   /// No description provided for @preferences.
   ///
   /// In en, this message translates to:

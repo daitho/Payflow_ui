@@ -40,7 +40,6 @@ class _VerificationCodeViewState extends State<VerificationCodeView> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFAFAFA),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -78,19 +77,19 @@ class _VerificationCodeViewState extends State<VerificationCodeView> {
               Text(
                 isEmail ? copy.emailTitle : copy.phoneTitle,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 25,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF292524),
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               const SizedBox(height: 12),
               Text(
                 copy.sentTo + '\n' + viewModel.maskedDestination,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   height: 1.5,
-                  color: Color(0xFF7A7471),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 15,
                 ),
               ),
@@ -116,12 +115,12 @@ class _VerificationCodeViewState extends State<VerificationCodeView> {
                 decoration: InputDecoration(
                   counterText: '',
                   hintText: '••••••',
-                  hintStyle: const TextStyle(
-                    color: Color(0xFFD0CBC8),
+                  hintStyle: TextStyle(
+                    color: Theme.of(context).colorScheme.outlineVariant,
                     letterSpacing: 13,
                   ),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: Theme.of(context).colorScheme.surface,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 18,
                     vertical: 20,
@@ -130,7 +129,7 @@ class _VerificationCodeViewState extends State<VerificationCodeView> {
                     borderRadius: BorderRadius.circular(16),
                     borderSide: BorderSide(
                       color: viewModel.error == null
-                          ? const Color(0xFFE4E0DE)
+                          ? Theme.of(context).colorScheme.outlineVariant
                           : const Color(0xFFD94343),
                     ),
                   ),
@@ -169,7 +168,7 @@ class _VerificationCodeViewState extends State<VerificationCodeView> {
                     ),
                   ),
                   child: viewModel.isSubmitting
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 22,
                           height: 22,
                           child: CircularProgressIndicator(
@@ -222,7 +221,7 @@ class _VerificationCodeViewState extends State<VerificationCodeView> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFF6E8),
+                  color: Theme.of(context).colorScheme.surfaceContainerLow,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Row(
@@ -237,10 +236,10 @@ class _VerificationCodeViewState extends State<VerificationCodeView> {
                     Expanded(
                       child: Text(
                         copy.securityNote,
-                        style: const TextStyle(
+                        style: TextStyle(
                           height: 1.4,
                           fontSize: 12.5,
-                          color: Color(0xFF6B5B4C),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),

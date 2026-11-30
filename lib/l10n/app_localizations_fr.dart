@@ -223,6 +223,9 @@ class AppLocalizationsFr extends AppLocalizations {
       'Mot de passe, biométrie et sessions';
 
   @override
+  String get darkMode => 'Mode sombre';
+
+  @override
   String get preferences => 'Préférences';
 
   @override

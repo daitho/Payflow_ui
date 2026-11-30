@@ -212,6 +212,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get securityAndPrivacySubtitle => '密码、生物识别和会话';
 
   @override
+  String get darkMode => '深色模式';
+
+  @override
   String get preferences => '偏好设置';
 
   @override

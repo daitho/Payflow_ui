@@ -4,23 +4,32 @@ import 'app_colors.dart';
 import 'app_radius.dart';
 
 abstract final class AppTheme {
-  static ThemeData get light {
+  static final light = _build(ColorScheme.fromSeed(
+    seedColor: AppColors.primary,
+    primary: AppColors.primary,
+    secondary: AppColors.secondary,
+    surface: AppColors.surface,
+  ));
+
+  static final dark = _build(ColorScheme.fromSeed(
+    seedColor: AppColors.primary,
+    brightness: Brightness.dark,
+    secondary: const Color(0xFF65D8CA),
+  ));
+
+  static ThemeData _build(ColorScheme colors) {
     return ThemeData(
       useMaterial3: true,
 
-      scaffoldBackgroundColor: AppColors.background,
-
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: AppColors.primary,
-        primary: AppColors.primary,
-        secondary: AppColors.secondary,
-        surface: AppColors.surface,
-      ),
+      scaffoldBackgroundColor: colors.brightness == Brightness.dark
+          ? colors.surface
+          : AppColors.background,
+      colorScheme: colors,
 
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
 
-        fillColor: Colors.white,
+        fillColor: colors.surfaceContainerLow,
 
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 20,
@@ -29,25 +38,25 @@ abstract final class AppTheme {
 
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.medium),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: colors.outlineVariant),
         ),
 
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.medium),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: colors.outlineVariant),
         ),
 
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.medium),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+          borderSide: BorderSide(color: colors.primary, width: 1.5),
         ),
       ),
 
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
+          backgroundColor: colors.primary,
 
-          foregroundColor: Colors.white,
+          foregroundColor: colors.onPrimary,
 
           minimumSize: const Size(double.infinity, 58),
 

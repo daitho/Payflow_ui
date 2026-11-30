@@ -47,9 +47,8 @@ class TransferDetailView extends StatelessWidget {
     final detail = vm.detail;
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         title: Text(l10n.transferDetailTitle),
       ),
       body: SafeArea(

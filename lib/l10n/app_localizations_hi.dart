@@ -220,6 +220,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get securityAndPrivacySubtitle => 'पासवर्ड, बायोमेट्रिक्स और सत्र';
 
   @override
+  String get darkMode => 'डार्क मोड';
+
+  @override
   String get preferences => 'प्राथमिकताएँ';
 
   @override

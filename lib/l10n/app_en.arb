@@ -75,6 +75,7 @@
   "security": "Security",
   "securityAndPrivacy": "Security and privacy",
   "securityAndPrivacySubtitle": "Password, biometrics and sessions",
+  "darkMode": "Dark mode",
   "preferences": "Preferences",
   "notificationPreferences": "Notification preferences",
   "notificationPreferencesSubtitle": "Manage your alerts and messages",

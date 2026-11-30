@@ -35,7 +35,7 @@ class BeneficiariesView extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final items = vm.items;
     return Material(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       child: SafeArea(
         bottom: false,
         child: Column(
@@ -67,10 +67,10 @@ class BeneficiariesView extends StatelessWidget {
                       selectionMode
                           ? l10n.transferChooseBeneficiary
                           : l10n.contactTitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF242327),
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                   ),
@@ -83,12 +83,12 @@ class BeneficiariesView extends StatelessWidget {
                 onChanged: vm.search,
                 decoration: InputDecoration(
                   hintText: l10n.contactSearch,
-                  prefixIcon: const Icon(
+                  prefixIcon: Icon(
                     Icons.search,
-                    color: Color(0xFF9E9E9E),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   filled: true,
-                  fillColor: const Color(0xFFF4F4F4),
+                  fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
                   border: OutlineInputBorder(
                     borderSide: BorderSide.none,
                     borderRadius: BorderRadius.circular(14),
@@ -130,9 +130,9 @@ class BeneficiariesView extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
               child: Text(
                 l10n.contactSection,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
-                  color: Color(0xFF808080),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.w700,
                   letterSpacing: .5,
                 ),
@@ -159,10 +159,10 @@ class BeneficiariesView extends StatelessWidget {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.only(bottom: 110),
                   itemCount: items.isEmpty ? 1 : items.length,
-                  separatorBuilder: (_, index) => const Divider(
+                  separatorBuilder: (_, index) => Divider(
                     height: 1,
                     indent: 60,
-                    color: Color(0xFFD0CAD5),
+                    color: Theme.of(context).colorScheme.outlineVariant,
                   ),
                   itemBuilder: (context, index) {
                     if (items.isEmpty)
@@ -193,10 +193,10 @@ class BeneficiariesView extends StatelessWidget {
                                 children: [
                                   Text(
                                     contact.fullName,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontWeight: FontWeight.w700,
                                       fontSize: 14,
-                                      color: Color(0xFF29272C),
+                                      color: Theme.of(context).colorScheme.onSurface,
                                     ),
                                   ),
                                   const SizedBox(height: 5),
@@ -207,15 +207,15 @@ class BeneficiariesView extends StatelessWidget {
                                           text:
                                               contact.phoneE164 ??
                                               l10n.contactNoPhone,
-                                          style: const TextStyle(
-                                            color: Color(0xFF929292),
+                                          style: TextStyle(
+                                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                                           ),
                                         ),
                                         if (contact.operatorName != null)
                                           TextSpan(
                                             text: '  ${contact.operatorName}',
-                                            style: const TextStyle(
-                                              color: Color(0xFF353535),
+                                            style: TextStyle(
+                                              color: Theme.of(context).colorScheme.onSurface,
                                               fontWeight: FontWeight.w600,
                                             ),
                                           ),
@@ -234,16 +234,16 @@ class BeneficiariesView extends StatelessWidget {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF0ECE9),
+                                  color: Theme.of(context).colorScheme.surfaceContainerLow,
                                   borderRadius: BorderRadius.circular(3),
                                 ),
                                 child: Text(
                                   currency == 'XAF' || currency == 'XOF'
                                       ? 'CFA'
                                       : currency,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 10,
-                                    color: Color(0xFF896759),
+                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),

@@ -127,7 +127,6 @@ class TransferHistoryFilters extends StatelessWidget {
         labelText: label,
         enabled: enabled,
         filled: true,
-        fillColor: Colors.white,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       ),

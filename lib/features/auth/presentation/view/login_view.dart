@@ -53,7 +53,6 @@ class _LoginViewState extends State<LoginView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       resizeToAvoidBottomInset: true,
       body: SafeArea(
         child: LayoutBuilder(
@@ -118,14 +117,14 @@ class _LoginViewState extends State<LoginView> {
                   navigator.pop();
                 }
               },
-              child: const SizedBox(
+              child: SizedBox(
                 width: 44,
                 height: 44,
                 child: Center(
                   child: Icon(
                     Icons.arrow_back_ios_new_rounded,
                     size: 20,
-                    color: Color(0xFF514843),
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),
@@ -160,7 +159,7 @@ class _LoginViewState extends State<LoginView> {
               height: 42,
               padding: const EdgeInsets.symmetric(horizontal: 13),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(24),
                 boxShadow: [
                   BoxShadow(
@@ -182,19 +181,19 @@ class _LoginViewState extends State<LoginView> {
 
                   Text(
                     isFrench ? 'FR' : 'EN',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
-                      color: Color(0xFF272727),
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
 
                   const SizedBox(width: 2),
 
-                  const Icon(
+                  Icon(
                     Icons.keyboard_arrow_down_rounded,
                     size: 19,
-                    color: Color(0xFF272727),
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ],
               ),
@@ -252,11 +251,11 @@ class _LoginViewState extends State<LoginView> {
             right: 50,
             child: Text(
               AppLocalizations.of(context).loginTagline,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 17,
                 height: 1.38,
                 letterSpacing: 0.05,
-                color: Color(0xFF68615E),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontWeight: FontWeight.w400,
               ),
             ),
@@ -277,7 +276,7 @@ class _LoginViewState extends State<LoginView> {
       height: cardHeight,
       padding: const EdgeInsets.fromLTRB(18, 21, 18, 18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(27),
         boxShadow: [
           BoxShadow(
@@ -398,7 +397,7 @@ class _LoginViewState extends State<LoginView> {
               onChanged: (value) {
                 viewModel.onIdentifierChanged(value);
               },
-              style: const TextStyle(fontSize: 15, color: Color(0xFF403B38)),
+              style: TextStyle(fontSize: 15, color: Theme.of(context).colorScheme.onSurface),
               decoration: _inputDecoration(
                 hint: AppLocalizations.of(context).emailOrPhone,
                 icon: Icons.mail_outline_rounded,
@@ -449,7 +448,7 @@ class _LoginViewState extends State<LoginView> {
               onChanged: (value) {
                 viewModel.onPasswordChanged(value);
               },
-              style: const TextStyle(fontSize: 15, color: Color(0xFF403B38)),
+              style: TextStyle(fontSize: 15, color: Theme.of(context).colorScheme.onSurface),
               decoration: _inputDecoration(
                 hint: AppLocalizations.of(context).password,
                 icon: Icons.lock_outline_rounded,
@@ -463,7 +462,7 @@ class _LoginViewState extends State<LoginView> {
                         ? Icons.visibility_off_outlined
                         : Icons.visibility_outlined,
                     size: 22,
-                    color: const Color(0xFF514843),
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),
@@ -500,15 +499,15 @@ class _LoginViewState extends State<LoginView> {
   }) {
     final Color borderColor = hasError
         ? const Color(0xFFE53935)
-        : const Color(0xFFE5E2E0);
+        : Theme.of(context).colorScheme.outlineVariant;
 
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(fontSize: 15, color: Color(0xFF77716E)),
-      prefixIcon: Icon(icon, size: 21, color: const Color(0xFF514843)),
+      hintStyle: TextStyle(fontSize: 15, color: Theme.of(context).colorScheme.onSurfaceVariant),
+      prefixIcon: Icon(icon, size: 21, color: Theme.of(context).colorScheme.onSurface),
       suffixIcon: suffix,
       filled: true,
-      fillColor: Colors.white,
+      fillColor: Theme.of(context).colorScheme.surface,
       contentPadding: const EdgeInsets.symmetric(vertical: 18),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
@@ -572,7 +571,7 @@ class _LoginViewState extends State<LoginView> {
         children: [
           Text(
             AppLocalizations.of(context).noAccount,
-            style: const TextStyle(fontSize: 13.5, color: Color(0xFF333333)),
+            style: TextStyle(fontSize: 13.5, color: Theme.of(context).colorScheme.onSurface),
           ),
 
           Material(
@@ -752,20 +751,20 @@ class _OrDivider extends StatelessWidget {
       height: 20,
       child: Row(
         children: [
-          const Expanded(
-            child: Divider(color: Color(0xFFE2D1C6), thickness: 1),
+          Expanded(
+            child: Divider(color: Theme.of(context).colorScheme.outlineVariant, thickness: 1),
           ),
 
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Text(
               l10n.or,
-              style: const TextStyle(fontSize: 13, color: Color(0xFF45413F)),
+              style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurface),
             ),
           ),
 
-          const Expanded(
-            child: Divider(color: Color(0xFFE2D1C6), thickness: 1),
+          Expanded(
+            child: Divider(color: Theme.of(context).colorScheme.outlineVariant, thickness: 1),
           ),
         ],
       ),
@@ -789,7 +788,7 @@ class _SocialButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onTap,
@@ -800,7 +799,7 @@ class _SocialButton extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE4E2E0)),
+            border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
           ),
           child: SocialProviderLogo(provider: provider),
         ),

@@ -220,6 +220,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get securityAndPrivacySubtitle => 'Password, biometrics and sessions';
 
   @override
+  String get darkMode => 'Dark mode';
+
+  @override
   String get preferences => 'Preferences';
 
   @override

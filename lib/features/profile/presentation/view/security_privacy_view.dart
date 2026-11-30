@@ -18,11 +18,9 @@ class SecurityPrivacyView extends StatelessWidget {
         .watch<ActiveSessionsViewModel>();
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F7F6),
-
       appBar: AppBar(
         elevation: 0,
-        backgroundColor: const Color(0xFFF8F7F6),
+        backgroundColor: Theme.of(context).colorScheme.surface,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
           onPressed: () {
@@ -187,7 +185,7 @@ class SecurityPrivacyView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFF6ED),
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Row(
@@ -202,10 +200,10 @@ class SecurityPrivacyView extends StatelessWidget {
                 Expanded(
                   child: Text(
                     l10n.biometricPrivacyInfo,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
                       height: 1.4,
-                      color: Color(0xFF6B5C54),
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),
@@ -312,11 +310,11 @@ class _SectionTitle extends StatelessWidget {
       child: Text(
         title.toUpperCase(),
 
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.7,
-          color: Color(0xFF918A87),
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
     );
@@ -336,11 +334,11 @@ class _SecurityCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
 
         borderRadius: BorderRadius.circular(16),
 
-        border: Border.all(color: const Color(0xFFF0EDEB)),
+        border: Border.all(color: Theme.of(context).colorScheme.surfaceContainerLow),
       ),
 
       child: Column(children: children),
@@ -423,11 +421,11 @@ class _SecurityTile extends StatelessWidget {
                   Text(
                     title,
 
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
 
-                      color: Color(0xFF302B29),
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
 
@@ -436,11 +434,11 @@ class _SecurityTile extends StatelessWidget {
                   Text(
                     subtitle,
 
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
                       height: 1.3,
 
-                      color: Color(0xFF8A8481),
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -450,10 +448,10 @@ class _SecurityTile extends StatelessWidget {
             const SizedBox(width: 8),
 
             trailing ??
-                const Icon(
+                Icon(
                   Icons.chevron_right_rounded,
 
-                  color: Color(0xFFB0AAA7),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
           ],
         ),
@@ -471,10 +469,10 @@ class _Divider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
+    return Padding(
       padding: EdgeInsets.only(left: 72),
 
-      child: Divider(height: 1, color: Color(0xFFF1EFED)),
+      child: Divider(height: 1, color: Theme.of(context).colorScheme.surfaceContainerLow),
     );
   }
 }

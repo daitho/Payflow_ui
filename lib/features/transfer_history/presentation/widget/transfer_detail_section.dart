@@ -40,8 +40,8 @@ class TransferDetailField extends StatelessWidget {
       children: [
         Text(
           label.toUpperCase(),
-          style: const TextStyle(
-            color: Color(0xFF948C88),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontSize: 11,
             fontWeight: FontWeight.w600,
           ),
@@ -49,7 +49,7 @@ class TransferDetailField extends StatelessWidget {
         const SizedBox(height: 3),
         SelectableText(value, style: Theme.of(context).textTheme.bodyLarge),
         const SizedBox(height: 16),
-        const Divider(height: 1, color: Color(0xFFEAE5E2)),
+        Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant),
       ],
     ),
   );

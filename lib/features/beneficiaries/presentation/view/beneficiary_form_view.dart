@@ -37,7 +37,7 @@ class _BeneficiaryFormViewState extends State<BeneficiaryFormView> {
     hintText: hint,
     floatingLabelBehavior: FloatingLabelBehavior.always,
     filled: true,
-    fillColor: Colors.white,
+    fillColor: Theme.of(context).colorScheme.surface,
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
@@ -256,9 +256,8 @@ class _BeneficiaryFormViewState extends State<BeneficiaryFormView> {
     return PopScope(
       canPop: !vm.saving,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF4F4F4),
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
           centerTitle: true,
           title: Text(
             vm.id == null ? l10n.contactNew : l10n.contactEdit,
@@ -435,7 +434,7 @@ class _BeneficiaryFormViewState extends State<BeneficiaryFormView> {
                             decoration: _decoration(label: l10n.bankIbanLabel, hint: l10n.bankIbanHint),
                             validator: (v) => !isSupportedIban(v ?? '') ? l10n.bankIbanInvalid : null,
                           ),
-                          Text(l10n.bankSandboxNotice, style: const TextStyle(color: Color(0xFF765143))),
+                          Text(l10n.bankSandboxNotice, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                           const SizedBox(height: 16),
                         ],
                         DropdownButtonFormField<int>(
@@ -507,7 +506,7 @@ class _BeneficiaryFormViewState extends State<BeneficiaryFormView> {
                                     context.pop(saved);
                                 },
                           child: vm.saving
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width: 22,
                                   height: 22,
                                   child: CircularProgressIndicator(

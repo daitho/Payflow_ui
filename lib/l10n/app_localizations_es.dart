@@ -222,6 +222,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get securityAndPrivacySubtitle => 'Contraseña, biometría y sesiones';
 
   @override
+  String get darkMode => 'Modo oscuro';
+
+  @override
   String get preferences => 'Preferencias';
 
   @override

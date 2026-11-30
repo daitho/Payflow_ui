@@ -45,7 +45,6 @@ class _PasswordResetCodeViewState
     }
 
     return Scaffold(
-      backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -83,10 +82,10 @@ class _PasswordResetCodeViewState
               Text(
                 copy.codeTitle,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               const SizedBox(height: 12),
@@ -94,9 +93,9 @@ class _PasswordResetCodeViewState
                 '${copy.codeSent}\n'
                 '${viewModel.challenge.maskedDestination}',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   height: 1.5,
-                  color: AppColors.textSecondary,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 15,
                 ),
               ),
@@ -122,7 +121,7 @@ class _PasswordResetCodeViewState
                 decoration: InputDecoration(
                   hintText: '••••••',
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: Theme.of(context).colorScheme.surface,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
@@ -201,7 +200,7 @@ class _PasswordResetCodeViewState
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFF6E8),
+                  color: Theme.of(context).colorScheme.surfaceContainerLow,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Row(
@@ -216,10 +215,10 @@ class _PasswordResetCodeViewState
                     Expanded(
                       child: Text(
                         copy.securityNote,
-                        style: const TextStyle(
+                        style: TextStyle(
                           height: 1.4,
                           fontSize: 12.5,
-                          color: Color(0xFF6B5B4C),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
