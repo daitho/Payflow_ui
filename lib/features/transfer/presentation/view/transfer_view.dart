@@ -476,7 +476,7 @@ class _TransferViewState extends State<TransferView> {
                         _QuoteLine(
                           label: l10n.transferCurrentRate,
                           value:
-                              '1 ${quote.sentCurrency} = ${_decimal(quote.customerRate)} ${quote.receivedCurrency}',
+                              '1 ${quote.sentCurrency} = ${_exchangeRateDecimal(quote.customerRate)} ${quote.receivedCurrency}',
                         ),
                         const SizedBox(height: 8),
                         _QuoteLine(
@@ -980,7 +980,7 @@ class _TransferReviewSheet extends StatelessWidget {
               _ReviewLine(
                 label: l10n.transferRate,
                 value:
-                    '1 ${quote.sentCurrency} = ${_decimal(quote.customerRate)} ${quote.receivedCurrency}',
+                    '1 ${quote.sentCurrency} = ${_exchangeRateDecimal(quote.customerRate)} ${quote.receivedCurrency}',
               ),
               _ReviewLine(
                 label: l10n.transferReceived,
@@ -1255,6 +1255,95 @@ String? _fundingLogoAsset(TransferFundingMethod method) => switch (method) {
   TransferFundingMethod.paypal => 'assets/images/transfer/paypal.png',
   TransferFundingMethod.card || TransferFundingMethod.mobileMoney => null,
 };
+
+String _exchangeRateDecimal(num value) {
+  if (value > 0 && value < 0.01) {
+    final fixed = value.toStringAsFixed(10).replaceFirst(RegExp(r'0+
+  final asDouble = value.toDouble();
+  return asDouble == asDouble.roundToDouble()
+      ? asDouble.toStringAsFixed(0)
+      : asDouble.toStringAsFixed(2);
+}
+
+String _money(BuildContext context, num amount, String currency) =>
+    NumberFormat.currency(
+      locale: Localizations.localeOf(context).toLanguageTag(),
+      name: currency,
+      symbol: currency == 'XAF' || currency == 'XOF' ? 'CFA' : null,
+      decimalDigits: currency == 'XAF' || currency == 'XOF' ? 0 : 2,
+    ).format(amount);
+
+String _errorText(AppLocalizations l10n, TransferFailure? failure) =>
+    switch (failure) {
+      TransferFailure.invalid => l10n.transferInvalidError,
+      TransferFailure.sessionExpired => l10n.contactSessionError,
+      TransferFailure.notFound => l10n.transferBeneficiaryUnavailable,
+      TransferFailure.conflict => l10n.transferConflictError,
+      TransferFailure.quoteExpired => l10n.transferQuoteExpired,
+      TransferFailure.amountBelowMinimum =>
+        l10n.transferAmountBelowMinimumError,
+      TransferFailure.amountAboveMaximum =>
+        l10n.transferAmountAboveMaximumError,
+      TransferFailure.unavailable => l10n.transferUnavailableError,
+      TransferFailure.payoutUnavailable => _payoutUnavailableText(l10n.localeName),
+      TransferFailure.providerUnavailable => _providerUnavailableText(l10n.localeName),
+      TransferFailure.paymentNotCompleted => _paymentNotCompletedText(l10n.localeName),
+      TransferFailure.network => l10n.contactNetworkError,
+      TransferFailure.timeout => l10n.homeTimeoutError,
+      TransferFailure.server ||
+      TransferFailure.invalidResponse ||
+      TransferFailure.unexpected ||
+      null => l10n.contactServerError,
+    };
+
+String _payoutUnavailableText(String locale) => switch (locale.split(RegExp('[-_]')).first) {
+  'fr' => 'Ce moyen de réception est indisponible pour ce pays. Choisissez un autre moyen.',
+  'es' => 'Este método de recepción no está disponible en este país. Elige otro método.',
+  'zh' => '此国家暂不支持该收款方式。请选择其他方式。',
+  'hi' => 'इस देश में यह प्राप्ति विधि उपलब्ध नहीं है। दूसरी विधि चुनें।',
+  _ => 'This receiving method is unavailable for this country. Choose another method.',
+};
+
+String _paymentNotCompletedText(String locale) => switch (locale.split(RegExp('[-_]')).first) {
+  'fr' => 'La validation du paiement a échoué. Vérifiez votre historique avant de réessayer.',
+  'es' => 'No se pudo validar el pago. Revisa tu historial antes de volver a intentarlo.',
+  'zh' => '付款验证失败。请先查看交易记录，再重试。',
+  'hi' => 'भुगतान सत्यापन विफल हुआ। फिर से प्रयास करने से पहले अपना इतिहास देखें।',
+  _ => 'Payment verification failed. Check your history before trying again.',
+};
+
+String _providerUnavailableText(String locale) => switch (locale.split(RegExp('[-_]')).first) {
+  'fr' => 'Le service de transfert est momentanément indisponible. Réessayez dans un instant.',
+  'es' => 'El servicio de transferencias no está disponible temporalmente. Inténtalo de nuevo en un momento.',
+  'zh' => '转账服务暂时不可用。请稍后重试。',
+  'hi' => 'स्थानांतरण सेवा अस्थायी रूप से अनुपलब्ध है। थोड़ी देर में फिर से प्रयास करें।',
+  _ => 'The transfer service is temporarily unavailable. Please try again shortly.',
+};
+
+
+String _fundingLabel(
+  AppLocalizations l10n,
+  TransferFundingMethod method,
+) => switch (method) {
+  TransferFundingMethod.applePay => l10n.transferFundingApplePay,
+  TransferFundingMethod.googlePay => l10n.transferFundingGooglePay,
+  TransferFundingMethod.paypal => l10n.transferFundingPaypal,
+  TransferFundingMethod.card => l10n.transferFundingCard,
+  TransferFundingMethod.mobileMoney => l10n.fundingMobileMoney,
+};
+
+IconData _fundingIcon(TransferFundingMethod method) => switch (method) {
+  TransferFundingMethod.applePay => Icons.apple,
+  TransferFundingMethod.googlePay => Icons.g_mobiledata_rounded,
+  TransferFundingMethod.paypal => Icons.account_balance_wallet_rounded,
+  TransferFundingMethod.card => Icons.credit_card_rounded,
+  TransferFundingMethod.mobileMoney => Icons.phone_android_rounded,
+};
+), '');
+    return fixed.endsWith('.') ? fixed.substring(0, fixed.length - 1) : fixed;
+  }
+  return _decimal(value);
+}
 
 String _decimal(num value) {
   final asDouble = value.toDouble();
