@@ -41,10 +41,8 @@ class _ActiveSessionsViewState extends State<ActiveSessionsView> {
         .watch<ActiveSessionsViewModel>();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F8F8),
-
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         elevation: 0,
 
         title: Text(l10n.activeSessionsTitle),
@@ -135,7 +133,7 @@ class _ActiveSessionsViewState extends State<ActiveSessionsView> {
         children: [
           const SizedBox(height: 160),
 
-          const Icon(Icons.devices_rounded, size: 48, color: Color(0xFF777777)),
+          Icon(Icons.devices_rounded, size: 48, color: Theme.of(context).colorScheme.onSurfaceVariant),
 
           const SizedBox(height: 16),
 
@@ -305,14 +303,14 @@ class _SessionCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
 
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
 
         borderRadius: BorderRadius.circular(18),
 
         border: Border.all(
           color: isCurrent
               ? AppColors.primary.withValues(alpha: 0.35)
-              : const Color(0xFFE8E8E8),
+              : Theme.of(context).colorScheme.outlineVariant,
         ),
       ),
 
@@ -328,8 +326,8 @@ class _SessionCard extends StatelessWidget {
                 width: 44,
                 height: 44,
 
-                decoration: const BoxDecoration(
-                  color: Color(0xFFE8F7F5),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerLow,
 
                   shape: BoxShape.circle,
                 ),
@@ -386,7 +384,7 @@ class _SessionCard extends StatelessWidget {
                   ),
 
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE8F7F5),
+                    color: Theme.of(context).colorScheme.surfaceContainerLow,
 
                     borderRadius: BorderRadius.circular(20),
                   ),
@@ -493,7 +491,7 @@ class _InfoLine extends StatelessWidget {
           child: Text(
             label,
 
-            style: const TextStyle(fontSize: 13, color: Color(0xFF7B7470)),
+            style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
         ),
 
@@ -503,9 +501,9 @@ class _InfoLine extends StatelessWidget {
 
             textAlign: TextAlign.right,
 
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
-              color: Color(0xFF302D2B),
+              color: Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w500,
             ),
           ),

@@ -212,6 +212,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get securityAndPrivacySubtitle => '密码、生物识别和会话';
 
   @override
+  String get darkMode => '深色模式';
+
+  @override
   String get preferences => '偏好设置';
 
   @override
@@ -789,7 +792,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contactPhoneInvalid => '请输入带国家/地区代码的号码，例如 +237…';
 
   @override
-  String get contactNoOperators => '没有可用的移动钱包服务。';
+  String get contactNoOperators => '您的账户目前没有可用的收款目的地。';
 
   @override
   String get contactNetworkError => '网络连接不可用，请检查网络。';
@@ -807,7 +810,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contactServerError => '无法完成此操作，请重试。';
 
   @override
-  String get contactUnavailable => '无法在移动钱包表单中编辑此收款方式。';
+  String get contactUnavailable => '此收款方式目前不可用。';
 
   @override
   String get transferSendTitle => '汇款';
@@ -953,4 +956,37 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get changePasswordUnexpectedError => '目前无法更改密码。';
+  @override
+  String get bankIbanLabel => 'IBAN';
+
+  @override
+  String get bankIbanHint => '例如 FR14 2004 1010 0505 0001 3M02 606';
+
+  @override
+  String get bankIbanInvalid => '请输入有效且受支持的欧洲 IBAN。';
+
+  @override
+  String get bankSandboxNotice => '测试模式：pawaPay 沙盒收款与模拟银行付款，不会发起真实银行转账。';
+
+  @override
+  String get fundingMobileMoney => 'Mobile Money · pawaPay';
+
+  @override
+  String get payinChooseNetwork => '扣款钱包';
+
+  @override
+  String get payinNoSource => 'Mobile Money 暂不可用。请检查账户国家、币种及已验证手机号。';
+
+  @override
+  String get payinPending => '正在等待 Mobile Money 授权。离开此页面后仍会继续跟踪。';
+
+  @override
+  String get payinCheckStatus => '查询付款状态';
+
+  @override
+  String get payinFailed => '付款失败或已退款。重新开始前请先查看记录。';
+
+  @override
+  String get payinRefundPending => '退款正在等待确认。';
+
 }

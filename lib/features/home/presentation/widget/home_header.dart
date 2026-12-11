@@ -52,8 +52,8 @@ class HomeHeader extends StatelessWidget {
             children: [
               Text(
                 l10n.homeWelcome,
-                style: const TextStyle(
-                  color: Color(0xFF89817D),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
                 ),
@@ -65,8 +65,8 @@ class HomeHeader extends StatelessWidget {
                 greetingName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Color(0xFF272321),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 19,
                   fontWeight: FontWeight.w700,
                 ),
@@ -80,14 +80,14 @@ class HomeHeader extends StatelessWidget {
           child: InkWell(
             onTap: onNotificationsTap,
             borderRadius: BorderRadius.circular(24),
-            child: const SizedBox(
+            child: SizedBox(
               width: 46,
               height: 46,
               child: Center(
                 child: Icon(
                   Icons.notifications_none_rounded,
                   size: 27,
-                  color: Color(0xFF3C3734),
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ),

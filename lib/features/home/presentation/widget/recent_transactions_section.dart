@@ -37,8 +37,8 @@ class RecentTransactionsSection extends StatelessWidget {
             Expanded(
               child: Text(
                 l10n.homeRecentTransactions,
-                style: const TextStyle(
-                  color: Color(0xFF272321),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                 ),
@@ -73,9 +73,9 @@ class RecentTransactionsSection extends StatelessWidget {
         else
           Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFEAE5E2)),
+              border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
             ),
             child: Column(
               children: [
@@ -97,11 +97,11 @@ class RecentTransactionsSection extends StatelessWidget {
                   ),
 
                   if (index < transactions.length - 1)
-                    const Divider(
+                    Divider(
                       height: 1,
                       indent: 66,
                       endIndent: 14,
-                      color: Color(0xFFF0ECE9),
+                      color: Theme.of(context).colorScheme.surfaceContainerLow,
                     ),
                 ],
               ],
@@ -131,13 +131,13 @@ class _EmptyTransactions extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFEAE5E2)),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Text(
         message,
-        style: const TextStyle(color: Color(0xFF847C78), fontSize: 13),
+        style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13),
       ),
     );
   }

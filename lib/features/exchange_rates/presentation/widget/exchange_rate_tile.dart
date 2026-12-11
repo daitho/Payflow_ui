@@ -56,8 +56,8 @@ class ExchangeRateTile extends StatelessWidget {
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF272321),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 15.5,
                     fontWeight: FontWeight.w600,
                     height: 1.25,
@@ -90,9 +90,9 @@ class ExchangeRateTile extends StatelessWidget {
           // ===================================================
           if (onTap != null) ...[
             const SizedBox(width: 6),
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
-              color: Color(0xFF9B9692),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               size: 21,
             ),
           ],

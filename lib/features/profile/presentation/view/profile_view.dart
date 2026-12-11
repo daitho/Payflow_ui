@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../../app/localization/app_language.dart';
 import '../../../../app/localization/locale_controller.dart';
 import '../../../../app/router/app_routes.dart';
+import '../../../../app/theme/theme_controller.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../active_sessions/domain/exception/active_sessions_exception.dart';
 import '../../../active_sessions/presentation/view_model/current_device_view_model.dart';
@@ -30,7 +31,6 @@ class ProfileView extends StatelessWidget {
         .watch<CurrentDeviceViewModel>();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F7F6),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
@@ -40,10 +40,10 @@ class ProfileView extends StatelessWidget {
               Text(
                 l10n.profile,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 21,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF302B29),
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               const SizedBox(height: 22),
@@ -110,6 +110,13 @@ class ProfileView extends StatelessWidget {
                     onTap: () {},
                   ),
                   const _Divider(),
+                  SwitchListTile(
+                    secondary: const Icon(Icons.dark_mode_outlined),
+                    title: Text(l10n.darkMode),
+                    value: context.watch<ThemeController>().mode == ThemeMode.dark,
+                    onChanged: context.read<ThemeController>().setDarkMode,
+                  ),
+                  const _Divider(),
                   ProfileMenuTile(
                     icon: Icons.language_rounded,
                     iconColor: const Color(0xFF6D5BD0),
@@ -174,7 +181,7 @@ class ProfileView extends StatelessWidget {
               Text(
                 'PayFlow',
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12, color: Color(0xFFAAA4A1)),
+                style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ],
           ),
@@ -191,7 +198,7 @@ Future<void> _showLanguagePicker(BuildContext context) async {
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
-    backgroundColor: Colors.white,
+    backgroundColor: Theme.of(context).colorScheme.surface,
     builder: (BuildContext sheetContext) {
       final AppLocalizations l10n = AppLocalizations.of(sheetContext);
 
@@ -205,10 +212,10 @@ Future<void> _showLanguagePicker(BuildContext context) async {
               Text(
                 l10n.changeLanguage,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 19,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF302B29),
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               const SizedBox(height: 10),
@@ -353,11 +360,11 @@ class _SectionTitle extends StatelessWidget {
       child: Text(
         title.toUpperCase(),
 
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.7,
-          color: Color(0xFF918A87),
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
     );
@@ -373,11 +380,11 @@ class _MenuCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
 
         borderRadius: BorderRadius.circular(16),
 
-        border: Border.all(color: const Color(0xFFF0EDEB)),
+        border: Border.all(color: Theme.of(context).colorScheme.surfaceContainerLow),
       ),
 
       child: Column(children: children),
@@ -390,10 +397,10 @@ class _Divider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
+    return Padding(
       padding: EdgeInsets.only(left: 72),
 
-      child: Divider(height: 1, thickness: 1, color: Color(0xFFF1EFED)),
+      child: Divider(height: 1, thickness: 1, color: Theme.of(context).colorScheme.surfaceContainerLow),
     );
   }
 }

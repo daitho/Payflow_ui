@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../../domain/model/beneficiary_contact.dart';
+import '../../domain/model/iban.dart';
 import '../../domain/exception/beneficiary_exception.dart';
 import '../../domain/service/beneficiary_service.dart';
 
@@ -28,6 +29,14 @@ class BeneficiaryFormViewModel extends ChangeNotifier {
     }
     return List.unmodifiable(byId.values);
   }
+  bool get isBankAccount => operators.any((o) => o.id == operatorId && o.isBankAccount);
+  String? get _singleBankOperatorId {
+    final available = operators;
+    return available.length == 1 && available.single.isBankAccount
+        ? available.single.id
+        : null;
+  }
+
   Future<void> load() async {
     final generation = ++_generation;
     loading = true;
@@ -40,9 +49,17 @@ class BeneficiaryFormViewModel extends ChangeNotifier {
       catalog = result;
       original = contact;
       countryId = contact?.countryId;
-      operatorId = operators.any((o) => o.id == contact?.operatorId)
-          ? contact?.operatorId
-          : null;
+      // A sole bank destination can be shown immediately for a new contact.
+      // Editing must retain an unavailable choice as unselected.
+      if (contact == null && result.countries.length == 1) {
+        countryId = result.countries.single.id;
+        if (_singleBankOperatorId == null) countryId = null;
+      }
+      operatorId = contact == null
+          ? _singleBankOperatorId
+          : operators.any((o) => o.id == contact.operatorId)
+              ? contact.operatorId
+              : null;
       gender = contact?.gender;
     } catch (e) {
       if (!_disposed && generation == _generation)
@@ -63,7 +80,7 @@ class BeneficiaryFormViewModel extends ChangeNotifier {
       return;
     }
     countryId = value;
-    operatorId = null;
+    operatorId = _singleBankOperatorId;
     notifyListeners();
   }
 
@@ -81,7 +98,7 @@ class BeneficiaryFormViewModel extends ChangeNotifier {
     }
   }
 
-  Future<BeneficiaryContact?> save(String fullName, String phone) async {
+  Future<BeneficiaryContact?> save(String fullName, String phone, {String? iban}) async {
     if (saving || !ready || _disposed) return null;
     if (countryId == null ||
         !catalog!.countries.any((c) => c.id == countryId) ||
@@ -90,6 +107,9 @@ class BeneficiaryFormViewModel extends ChangeNotifier {
       error = BeneficiaryFailure.invalid;
       notifyListeners();
       return null;
+    }
+    if (isBankAccount && (iban == null || !isSupportedIban(iban))) {
+      error = BeneficiaryFailure.invalid; notifyListeners(); return null;
     }
     saving = true;
     error = null;
@@ -102,6 +122,7 @@ class BeneficiaryFormViewModel extends ChangeNotifier {
           operatorId: operatorId!,
           phoneE164: phone,
           gender: gender,
+          iban: isBankAccount ? normalizeIban(iban!) : null,
         ),
         id: id,
       );

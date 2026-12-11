@@ -28,9 +28,8 @@ class _AuthenticationMethodsViewState extends State<AuthenticationMethodsView> {
     final copy = AuthenticationMethodsCopy.of(context);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFAFAFA),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         centerTitle: true,
         title: Text(
           copy.title,
@@ -200,8 +199,8 @@ class _Section extends StatelessWidget {
       padding: const EdgeInsets.only(left: 4, bottom: 8),
       child: Text(
         label,
-        style: const TextStyle(
-          color: Color(0xFF8E8885),
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
           fontSize: 11,
           fontWeight: FontWeight.w700,
           letterSpacing: .7,
@@ -218,10 +217,10 @@ class _Card extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFF0EDEB)),
+        side: BorderSide(color: Theme.of(context).colorScheme.surfaceContainerLow),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(children: children),
@@ -253,7 +252,7 @@ class _MethodTile extends StatelessWidget {
     return ListTile(
       onTap: onTap,
       leading: CircleAvatar(
-        backgroundColor: const Color(0xFFE8F7F5),
+        backgroundColor: Theme.of(context).colorScheme.surface,
         child: Icon(icon, color: const Color(0xFF167C73)),
       ),
       title: Text(title),
@@ -305,7 +304,7 @@ class _ProviderTile extends StatelessWidget {
     return ListTile(
       onTap: onTap,
       leading: CircleAvatar(
-        backgroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         child: SocialProviderLogo(provider: name),
       ),
       title: Text(name),

@@ -38,10 +38,9 @@ class _ChangePasswordViewState extends State<ChangePasswordView> {
     return PopScope(
       canPop: !viewModel.isSubmitting,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8F7F6),
         appBar: AppBar(
           elevation: 0,
-          backgroundColor: const Color(0xFFF8F7F6),
+          backgroundColor: Theme.of(context).colorScheme.surface,
           surfaceTintColor: Colors.transparent,
           leading: IconButton(
             onPressed: viewModel.isSubmitting
@@ -134,7 +133,7 @@ class _ChangePasswordViewState extends State<ChangePasswordView> {
                     ),
                   ),
                   child: viewModel.isSubmitting
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 22,
                           height: 22,
                           child: CircularProgressIndicator(
@@ -247,7 +246,7 @@ class _PasswordField extends StatelessWidget {
         labelText: label,
         errorText: errorText,
         filled: true,
-        fillColor: Colors.white,
+        fillColor: Theme.of(context).colorScheme.surface,
         suffixIcon: IconButton(
           onPressed: enabled ? onVisibilityPressed : null,
           icon: Icon(
@@ -258,11 +257,11 @@ class _PasswordField extends StatelessWidget {
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFE0DCD9)),
+          borderSide: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFE0DCD9)),
+          borderSide: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -285,18 +284,18 @@ class _PasswordRequirements extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFEAE6E3)),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             l10n.passwordRequirementsTitle,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w700,
-              color: Color(0xFF302B29),
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 9),
@@ -333,7 +332,7 @@ class _Requirement extends StatelessWidget {
   Widget build(BuildContext context) {
     final Color color = valid
         ? const Color(0xFF28A05A)
-        : const Color(0xFF8A8582);
+        : Theme.of(context).colorScheme.onSurfaceVariant;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
@@ -366,7 +365,7 @@ class _SecurityInformation extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF6ED),
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
@@ -381,10 +380,10 @@ class _SecurityInformation extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 height: 1.4,
-                color: Color(0xFF6B5C54),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -404,7 +403,7 @@ class _InlineError extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFECEC),
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(

@@ -506,6 +506,9 @@ abstract class AppLocalizations {
   /// **'Password, biometrics and sessions'**
   String get securityAndPrivacySubtitle;
 
+  /// Label for the dark mode switch.
+  String get darkMode;
+
   /// No description provided for @preferences.
   ///
   /// In en, this message translates to:
@@ -1641,7 +1644,7 @@ abstract class AppLocalizations {
   /// No description provided for @contactNoOperators.
   ///
   /// In en, this message translates to:
-  /// **'No Mobile Money services available.'**
+  /// **'No receiving destinations are currently available for your account.'**
   String get contactNoOperators;
 
   /// No description provided for @contactNetworkError.
@@ -1677,7 +1680,7 @@ abstract class AppLocalizations {
   /// No description provided for @contactUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'This destination cannot be edited in the Mobile Money form.'**
+  /// **'This receiving method is currently unavailable.'**
   String get contactUnavailable;
 
   /// No description provided for @transferSendTitle.
@@ -1967,6 +1970,28 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unable to change the password right now.'**
   String get changePasswordUnexpectedError;
+  String get bankIbanLabel;
+
+  String get bankIbanHint;
+
+  String get bankIbanInvalid;
+
+  String get bankSandboxNotice;
+
+  String get fundingMobileMoney;
+
+  String get payinChooseNetwork;
+
+  String get payinNoSource;
+
+  String get payinPending;
+
+  String get payinCheckStatus;
+
+  String get payinFailed;
+
+  String get payinRefundPending;
+
 }
 
 class _AppLocalizationsDelegate

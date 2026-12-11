@@ -24,7 +24,7 @@ class TransferStatusTimeline extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFEAE5E2)),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -34,7 +34,7 @@ class TransferStatusTimeline extends StatelessWidget {
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 6),
-          Text(message, style: const TextStyle(color: Color(0xFF77706C))),
+          Text(message, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
           if (detail.status == 'COMPLETED' && detail.receivedAt != null)
             Text(transferDate(context, detail.receivedAt!)),
           const SizedBox(height: 20),
@@ -93,9 +93,9 @@ class TransferStatusTimeline extends StatelessWidget {
                           Text(
                             transferDate(context, events[i].occurredAt),
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 10,
-                              color: Color(0xFF948C88),
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ],

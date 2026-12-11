@@ -5,16 +5,26 @@ import '../l10n/app_localizations.dart';
 import 'localization/locale_controller.dart';
 import 'router/app_router.dart';
 import 'theme/app_theme.dart';
+import 'theme/theme_controller.dart';
 
 class PayFlowApp extends StatelessWidget {
   final LocaleController localeController;
 
-  const PayFlowApp({required this.localeController, super.key});
+  final ThemeController themeController;
+
+  const PayFlowApp({
+    required this.localeController,
+    required this.themeController,
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider.value(
-      value: localeController,
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: localeController),
+        ChangeNotifierProvider.value(value: themeController),
+      ],
       child: const _PayFlowMaterialApp(),
     );
   }
@@ -31,6 +41,8 @@ class _PayFlowMaterialApp extends StatelessWidget {
       title: 'PayFlow',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: context.watch<ThemeController>().mode,
       locale: localeController.locale,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,

@@ -30,8 +30,11 @@ class TransferDetailHeader extends StatelessWidget {
       children: [
         Text(
           transferDate(context, detail.createdAt),
-          style: const TextStyle(color: Color(0xFF948C88), fontSize: 12),
+          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
         ),
+        if (detail.providerReference?.startsWith('BANK-SBX-') == true)
+          Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(l10n.bankSandboxNotice,
+            textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant))),
         const SizedBox(height: 8),
         TransferStatusChip(status: detail.status),
         const SizedBox(height: 24),
@@ -61,7 +64,7 @@ class TransferDetailHeader extends StatelessWidget {
           Text(
             '${l10n.transferProviderReference} : ${detail.providerReference}',
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Color(0xFF948C88)),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
         const SizedBox(height: 24),
       ],

@@ -5,9 +5,11 @@ import 'package:provider/provider.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/payment_operator_logo.dart';
 import '../../domain/model/beneficiary_contact.dart';
+import '../../domain/model/iban.dart';
 import '../view_model/beneficiary_form_view_model.dart';
 import '../widget/beneficiary_avatar.dart';
 import '../widget/beneficiary_error.dart';
+import '../widget/iban_input_formatter.dart';
 
 class BeneficiaryFormView extends StatefulWidget {
   const BeneficiaryFormView({super.key});
@@ -19,12 +21,14 @@ class _BeneficiaryFormViewState extends State<BeneficiaryFormView> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _phone = TextEditingController();
+  final _iban = TextEditingController();
   final _phoneConfirmation = TextEditingController();
   bool _initialized = false;
   @override
   void dispose() {
     _name.dispose();
     _phone.dispose();
+    _iban.dispose();
     _phoneConfirmation.dispose();
     super.dispose();
   }
@@ -34,7 +38,7 @@ class _BeneficiaryFormViewState extends State<BeneficiaryFormView> {
     hintText: hint,
     floatingLabelBehavior: FloatingLabelBehavior.always,
     filled: true,
-    fillColor: Colors.white,
+    fillColor: Theme.of(context).colorScheme.surface,
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
@@ -106,6 +110,7 @@ class _BeneficiaryFormViewState extends State<BeneficiaryFormView> {
     final changed = selected.id != vm.countryId;
     vm.selectCountry(selected.id);
     if (changed) {
+      _iban.clear();
       _phone.clear();
       _phoneConfirmation.clear();
     }
@@ -170,8 +175,9 @@ class _BeneficiaryFormViewState extends State<BeneficiaryFormView> {
     final dialCode = RegExp(r'^[1-9][0-9]{0,2}$').hasMatch(dialDigits)
         ? '+$dialDigits'
         : '';
-    if (vm.ready && !_initialized) {
+    if (vm.ready && countries.isNotEmpty && !_initialized) {
       _name.text = vm.original?.fullName ?? '';
+      _iban.text = IbanInputFormatter.format(vm.original?.iban ?? '');
       final storedPhone = (vm.original?.phoneE164 ?? '').replaceAll(
         RegExp(r'[\s().-]'),
         '',
@@ -194,7 +200,7 @@ class _BeneficiaryFormViewState extends State<BeneficiaryFormView> {
             value: o.id,
             child: Row(
               children: [
-                PaymentOperatorLogo(name: o.name),
+                if (o.isBankAccount) const Icon(Icons.account_balance_outlined) else PaymentOperatorLogo(name: o.name),
                 const SizedBox(width: 12),
                 Expanded(child: Text(o.name, overflow: TextOverflow.ellipsis)),
               ],
@@ -251,9 +257,8 @@ class _BeneficiaryFormViewState extends State<BeneficiaryFormView> {
     return PopScope(
       canPop: !vm.saving,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF4F4F4),
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
           centerTitle: true,
           title: Text(
             vm.id == null ? l10n.contactNew : l10n.contactEdit,
@@ -272,6 +277,31 @@ class _BeneficiaryFormViewState extends State<BeneficiaryFormView> {
                       Text(beneficiaryError(l10n, vm.error!)),
                       TextButton(onPressed: vm.load, child: Text(l10n.retry)),
                     ],
+                  ),
+                ),
+              )
+            : countries.isEmpty
+            ? SafeArea(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      key: const ValueKey('beneficiary-empty-catalog'),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.public, size: 48),
+                        const SizedBox(height: 16),
+                        Text(
+                          l10n.contactNoOperators,
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        TextButton(
+                          onPressed: vm.load,
+                          child: Text(l10n.retry),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               )
@@ -392,6 +422,23 @@ class _BeneficiaryFormViewState extends State<BeneficiaryFormView> {
                         const SizedBox(height: 16),
                         operatorField,
                         const SizedBox(height: 16),
+                        if (vm.isBankAccount) ...[
+                          TextFormField(
+                            key: const ValueKey('beneficiary-iban'),
+                            controller: _iban,
+                            inputFormatters: const [IbanInputFormatter()],
+                            enabled: !vm.saving,
+                            textCapitalization: TextCapitalization.characters,
+                            autocorrect: false, enableSuggestions: false,
+                            keyboardType: TextInputType.text,
+                            maxLength: 42,
+                            textDirection: TextDirection.ltr,
+                            decoration: _decoration(label: l10n.bankIbanLabel, hint: l10n.bankIbanHint),
+                            validator: (v) => !isSupportedIban(v ?? '') ? l10n.bankIbanInvalid : null,
+                          ),
+                          Text(l10n.bankSandboxNotice, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                          const SizedBox(height: 16),
+                        ],
                         DropdownButtonFormField<int>(
                           initialValue: switch (vm.gender) {
                             BeneficiaryGender.male => 1,
@@ -421,11 +468,6 @@ class _BeneficiaryFormViewState extends State<BeneficiaryFormView> {
                                   _ => null,
                                 }),
                         ),
-                        if (countries.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 16),
-                            child: Text(l10n.contactNoOperators),
-                          ),
                         if (phoneOnlyUnavailable)
                           Padding(
                             padding: const EdgeInsets.only(top: 16),
@@ -460,12 +502,13 @@ class _BeneficiaryFormViewState extends State<BeneficiaryFormView> {
                                   final saved = await vm.save(
                                     _name.text,
                                     '$dialCode${_phone.text}',
+                                    iban: vm.isBankAccount ? normalizeIban(_iban.text) : null,
                                   );
                                   if (saved != null && context.mounted)
                                     context.pop(saved);
                                 },
                           child: vm.saving
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width: 22,
                                   height: 22,
                                   child: CircularProgressIndicator(

@@ -83,7 +83,6 @@ class _RegisterViewState extends State<RegisterView> {
   Widget build(BuildContext context) {
     context.watch<RegisterViewModel>();
     return Scaffold(
-      backgroundColor: Colors.white,
       resizeToAvoidBottomInset: true,
 
       body: SafeArea(
@@ -130,14 +129,14 @@ class _RegisterViewState extends State<RegisterView> {
                 }
                 context.go(AppRoutes.login);
               },
-              child: const SizedBox(
+              child: SizedBox(
                 width: 44,
                 height: 44,
                 child: Center(
                   child: Icon(
                     Icons.arrow_back_ios_new_rounded,
                     size: 20,
-                    color: Color(0xFF514843),
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),
@@ -175,7 +174,7 @@ class _RegisterViewState extends State<RegisterView> {
               height: 42,
               padding: const EdgeInsets.symmetric(horizontal: 13),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(24),
                 boxShadow: [
                   BoxShadow(
@@ -197,18 +196,18 @@ class _RegisterViewState extends State<RegisterView> {
                   const SizedBox(width: 7),
                   Text(
                     isFrench ? 'FR' : 'EN',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
-                      color: Color(0xFF272727),
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
 
                   const SizedBox(width: 2),
-                  const Icon(
+                  Icon(
                     Icons.keyboard_arrow_down_rounded,
                     size: 19,
-                    color: Color(0xFF272727),
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ],
               ),
@@ -266,10 +265,10 @@ class _RegisterViewState extends State<RegisterView> {
             top: 122,
             child: Text(
               l10n.createYourAccount,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 height: 1.3,
-                color: Color(0xFF68615E),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontWeight: FontWeight.w400,
               ),
             ),
@@ -289,7 +288,7 @@ class _RegisterViewState extends State<RegisterView> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(27),
 
         boxShadow: [
@@ -548,7 +547,7 @@ class _RegisterViewState extends State<RegisterView> {
 
               onChanged: onChanged,
 
-              style: const TextStyle(fontSize: 15, color: Color(0xFF403B38)),
+              style: TextStyle(fontSize: 15, color: Theme.of(context).colorScheme.onSurface),
 
               decoration: _inputDecoration(
                 hint: hint,
@@ -617,18 +616,18 @@ class _RegisterViewState extends State<RegisterView> {
                 viewModel.onPhoneChanged(value);
               },
 
-              style: const TextStyle(fontSize: 15, color: Color(0xFF403B38)),
+              style: TextStyle(fontSize: 15, color: Theme.of(context).colorScheme.onSurface),
 
               decoration: InputDecoration(
                 hintText: l10n.phoneNumber,
 
-                hintStyle: const TextStyle(
+                hintStyle: TextStyle(
                   fontSize: 15,
-                  color: Color(0xFF77716E),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
 
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: Theme.of(context).colorScheme.surface,
 
                 // =============================================
                 // COUNTRY / DIAL CODE
@@ -658,21 +657,21 @@ class _RegisterViewState extends State<RegisterView> {
                         Text(
                           '+${country.phoneCode}',
 
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF514843),
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
 
                         const SizedBox(width: 2),
 
-                        const Icon(
+                        Icon(
                           Icons.keyboard_arrow_down_rounded,
 
                           size: 18,
 
-                          color: Color(0xFF514843),
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ],
                     ),
@@ -685,7 +684,7 @@ class _RegisterViewState extends State<RegisterView> {
                   borderSide: BorderSide(
                     color: viewModel.phoneHasError
                         ? const Color(0xFFE53935)
-                        : const Color(0xFFE5E2E0),
+                        : Theme.of(context).colorScheme.outlineVariant,
                   ),
                 ),
 
@@ -766,7 +765,7 @@ class _RegisterViewState extends State<RegisterView> {
 
               focusNode: focusNode,
 
-              style: const TextStyle(fontSize: 15, color: Color(0xFF403B38)),
+              style: TextStyle(fontSize: 15, color: Theme.of(context).colorScheme.onSurface),
 
               decoration: _inputDecoration(
                 hint: hint,
@@ -785,7 +784,7 @@ class _RegisterViewState extends State<RegisterView> {
 
                     size: 22,
 
-                    color: const Color(0xFF514843),
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),
@@ -831,20 +830,20 @@ class _RegisterViewState extends State<RegisterView> {
   }) {
     final Color borderColor = hasError
         ? const Color(0xFFE53935)
-        : const Color(0xFFE5E2E0);
+        : Theme.of(context).colorScheme.outlineVariant;
 
     return InputDecoration(
       hintText: hint,
 
-      hintStyle: const TextStyle(fontSize: 15, color: Color(0xFF77716E)),
+      hintStyle: TextStyle(fontSize: 15, color: Theme.of(context).colorScheme.onSurfaceVariant),
 
-      prefixIcon: Icon(icon, size: 21, color: const Color(0xFF514843)),
+      prefixIcon: Icon(icon, size: 21, color: Theme.of(context).colorScheme.onSurface),
 
       suffixIcon: suffix,
 
       filled: true,
 
-      fillColor: Colors.white,
+      fillColor: Theme.of(context).colorScheme.surface,
 
       contentPadding: const EdgeInsets.symmetric(vertical: 18),
 
@@ -976,7 +975,7 @@ class _RegisterViewState extends State<RegisterView> {
 
             textAlign: TextAlign.center,
 
-            style: const TextStyle(fontSize: 13.5, color: Color(0xFF333333)),
+            style: TextStyle(fontSize: 13.5, color: Theme.of(context).colorScheme.onSurface),
           ),
         ),
 
@@ -1099,7 +1098,7 @@ class _RegisterViewState extends State<RegisterView> {
       padding: const EdgeInsets.all(12),
 
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF8F0),
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
 
         borderRadius: BorderRadius.circular(12),
       ),
@@ -1164,7 +1163,7 @@ class _PasswordRule extends StatelessWidget {
 
             size: 17,
 
-            color: valid ? const Color(0xFF43A047) : const Color(0xFF9E9E9E),
+            color: valid ? const Color(0xFF43A047) : Theme.of(context).colorScheme.onSurfaceVariant,
           ),
 
           const SizedBox(width: 7),
@@ -1175,7 +1174,7 @@ class _PasswordRule extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
 
-              color: valid ? const Color(0xFF43A047) : const Color(0xFF6E6865),
+              color: valid ? const Color(0xFF43A047) : Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         ],

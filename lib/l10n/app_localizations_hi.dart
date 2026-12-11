@@ -220,6 +220,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get securityAndPrivacySubtitle => 'पासवर्ड, बायोमेट्रिक्स और सत्र';
 
   @override
+  String get darkMode => 'डार्क मोड';
+
+  @override
   String get preferences => 'प्राथमिकताएँ';
 
   @override
@@ -825,7 +828,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get contactPhoneInvalid => 'देश कोड सहित नंबर दर्ज करें, जैसे +237…';
 
   @override
-  String get contactNoOperators => 'कोई मोबाइल मनी सेवा उपलब्ध नहीं है।';
+  String get contactNoOperators => 'आपके खाते के लिए फ़िलहाल कोई प्राप्तकर्ता गंतव्य उपलब्ध नहीं है।';
 
   @override
   String get contactNetworkError =>
@@ -847,8 +850,7 @@ class AppLocalizationsHi extends AppLocalizations {
       'यह कार्रवाई पूरी नहीं हो सकी। फिर प्रयास करें।';
 
   @override
-  String get contactUnavailable =>
-      'इस गंतव्य को मोबाइल मनी फ़ॉर्म में संपादित नहीं किया जा सकता।';
+  String get contactUnavailable => 'यह प्राप्ति विधि फ़िलहाल उपलब्ध नहीं है।';
 
   @override
   String get transferSendTitle => 'पैसे भेजें';
@@ -1010,4 +1012,37 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get changePasswordUnexpectedError => 'अभी पासवर्ड नहीं बदला जा सकता।';
+  @override
+  String get bankIbanLabel => 'IBAN';
+
+  @override
+  String get bankIbanHint => 'जैसे FR14 2004 1010 0505 0001 3M02 606';
+
+  @override
+  String get bankIbanInvalid => 'मान्य और समर्थित यूरोपीय IBAN दर्ज करें।';
+
+  @override
+  String get bankSandboxNotice => 'परीक्षण मोड: pawaPay सैंडबॉक्स संग्रह और सिम्युलेटेड बैंक भुगतान। कोई वास्तविक बैंक हस्तांतरण नहीं।';
+
+  @override
+  String get fundingMobileMoney => 'Mobile Money · pawaPay';
+
+  @override
+  String get payinChooseNetwork => 'डेबिट किया जाने वाला वॉलेट';
+
+  @override
+  String get payinNoSource => 'Mobile Money उपलब्ध नहीं है। अपने खाते का देश, मुद्रा और सत्यापित फ़ोन नंबर जाँचें।';
+
+  @override
+  String get payinPending => 'Mobile Money अनुमोदन की प्रतीक्षा है। इस स्क्रीन से बाहर जाने पर भी स्थिति जाँची जाती रहेगी।';
+
+  @override
+  String get payinCheckStatus => 'भुगतान की स्थिति जाँचें';
+
+  @override
+  String get payinFailed => 'भुगतान विफल हुआ या वापस कर दिया गया। फिर शुरू करने से पहले इतिहास देखें।';
+
+  @override
+  String get payinRefundPending => 'धनवापसी की पुष्टि की प्रतीक्षा है।';
+
 }

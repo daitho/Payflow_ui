@@ -52,10 +52,10 @@ class ProfileMenuTile extends StatelessWidget {
                   Text(
                     title,
 
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF302B29),
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
 
@@ -64,9 +64,9 @@ class ProfileMenuTile extends StatelessWidget {
                   Text(
                     subtitle,
 
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
-                      color: Color(0xFF8A8481),
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -74,9 +74,9 @@ class ProfileMenuTile extends StatelessWidget {
             ),
 
             trailing ??
-                const Icon(
+                Icon(
                   Icons.chevron_right_rounded,
-                  color: Color(0xFFB0AAA7),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
           ],
         ),

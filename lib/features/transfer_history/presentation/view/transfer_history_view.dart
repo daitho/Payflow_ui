@@ -44,7 +44,6 @@ class TransferHistoryView extends StatelessWidget {
     final vm = context.watch<TransferHistoryViewModel>();
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F7F6),
       appBar: AppBar(title: Text(l10n.transferHistoryTitle), centerTitle: true),
       bottomNavigationBar: TransferHistorySummary(
         page: vm.page,
@@ -101,11 +100,11 @@ class TransferHistoryView extends StatelessWidget {
                         delegate: SliverChildBuilderDelegate(
                           (context, index) {
                             if (index.isOdd)
-                              return const Divider(
+                              return Divider(
                                 height: 1,
                                 indent: 66,
                                 endIndent: 14,
-                                color: Color(0xFFF0ECE9),
+                                color: Theme.of(context).colorScheme.surfaceContainerLow,
                               );
                             final item = vm.items[index ~/ 2];
                             return TransferHistoryTile(

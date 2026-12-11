@@ -223,6 +223,9 @@ class AppLocalizationsFr extends AppLocalizations {
       'Mot de passe, biométrie et sessions';
 
   @override
+  String get darkMode => 'Mode sombre';
+
+  @override
   String get preferences => 'Préférences';
 
   @override
@@ -839,7 +842,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Saisissez le numéro avec son indicatif, par exemple +237…';
 
   @override
-  String get contactNoOperators => 'Aucun service Mobile Money disponible.';
+  String get contactNoOperators => 'Aucune destination de réception disponible pour votre compte actuellement.';
 
   @override
   String get contactNetworkError =>
@@ -861,8 +864,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible de terminer cette action. Réessayez.';
 
   @override
-  String get contactUnavailable =>
-      'Cette destination n’est pas modifiable dans le formulaire Mobile Money.';
+  String get contactUnavailable => 'Ce mode de réception n’est pas disponible actuellement.';
 
   @override
   String get transferSendTitle => 'Envoyer de l\'argent';
@@ -1028,4 +1030,37 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get changePasswordUnexpectedError =>
       'Impossible de modifier le mot de passe pour le moment.';
+  @override
+  String get bankIbanLabel => 'IBAN';
+
+  @override
+  String get bankIbanHint => 'Ex. FR14 2004 1010 0505 0001 3M02 606';
+
+  @override
+  String get bankIbanInvalid => 'Saisissez un IBAN européen valide et pris en charge.';
+
+  @override
+  String get bankSandboxNotice => 'Mode test : encaissement pawaPay sandbox et versement bancaire simulé. Aucun virement bancaire réel.';
+
+  @override
+  String get fundingMobileMoney => 'Mobile Money · pawaPay';
+
+  @override
+  String get payinChooseNetwork => 'Portefeuille à débiter';
+
+  @override
+  String get payinNoSource => 'Mobile Money indisponible. Vérifiez le pays, la devise et le numéro vérifié de votre compte.';
+
+  @override
+  String get payinPending => 'Validation Mobile Money en attente. Vous pouvez quitter cet écran : le suivi continue.';
+
+  @override
+  String get payinCheckStatus => 'Vérifier le paiement';
+
+  @override
+  String get payinFailed => 'Le paiement a échoué ou a été remboursé. Vérifiez l’historique avant de recommencer.';
+
+  @override
+  String get payinRefundPending => 'Remboursement en attente de confirmation.';
+
 }

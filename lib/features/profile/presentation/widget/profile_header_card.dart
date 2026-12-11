@@ -15,11 +15,11 @@ class ProfileHeaderCard extends StatelessWidget {
       padding: const EdgeInsets.all(20),
 
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
 
         borderRadius: BorderRadius.circular(18),
 
-        border: Border.all(color: const Color(0xFFF1EEEC)),
+        border: Border.all(color: Theme.of(context).colorScheme.surfaceContainerLow),
 
         boxShadow: const [
           BoxShadow(
@@ -60,7 +60,7 @@ class ProfileHeaderCard extends StatelessWidget {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF4F2F1),
+                      color: Theme.of(context).colorScheme.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Row(
@@ -73,18 +73,18 @@ class ProfileHeaderCard extends StatelessWidget {
                             'ID: ${profile.publicId}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF514843),
+                              color: Theme.of(context).colorScheme.onSurface,
                             ),
                           ),
                         ),
                         const SizedBox(width: 6),
-                        const Icon(
+                        Icon(
                           Icons.content_copy_rounded,
                           size: 14,
-                          color: Color(0xFF77716E),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ],
                     ),
@@ -103,7 +103,7 @@ class ProfileHeaderCard extends StatelessWidget {
             children: [
               CircleAvatar(
                 radius: 34,
-                backgroundColor: const Color(0xFFFFF0E8),
+                backgroundColor: Theme.of(context).colorScheme.surface,
                 child: Text(
                   profile.initials,
                   style: const TextStyle(
@@ -123,10 +123,10 @@ class ProfileHeaderCard extends StatelessWidget {
                       profile.fullName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF2E2927),
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
 
@@ -161,14 +161,14 @@ class _InfoLine extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 15, color: const Color(0xFF8F8986)),
+        Icon(icon, size: 15, color: Theme.of(context).colorScheme.onSurfaceVariant),
         const SizedBox(width: 6),
         Expanded(
           child: Text(
             text,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF77716E)),
+            style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
         ),
       ],

@@ -80,8 +80,8 @@ class TransferSummaryTile extends StatelessWidget {
             Container(
               width: 42,
               height: 42,
-              decoration: const BoxDecoration(
-                color: Color(0xFFEAF7EF),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerLow,
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -105,8 +105,8 @@ class TransferSummaryTile extends StatelessWidget {
                     displayName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Color(0xFF302B28),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
@@ -116,8 +116,8 @@ class TransferSummaryTile extends StatelessWidget {
 
                   Text(
                     formattedDate,
-                    style: const TextStyle(
-                      color: Color(0xFF948C88),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 11.5,
                     ),
                   ),
@@ -164,8 +164,8 @@ class TransferSummaryTile extends StatelessWidget {
                 Text(
                   formattedSentAmount,
                   textAlign: TextAlign.right,
-                  style: const TextStyle(
-                    color: Color(0xFF302B28),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
@@ -179,8 +179,8 @@ class TransferSummaryTile extends StatelessWidget {
                 Text(
                   formattedReceivedAmount,
                   textAlign: TextAlign.right,
-                  style: const TextStyle(
-                    color: Color(0xFF77706C),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                   ),

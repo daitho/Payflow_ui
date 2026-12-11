@@ -32,10 +32,9 @@ class _CurrentDeviceViewState extends State<CurrentDeviceView> {
         .watch<CurrentDeviceViewModel>();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F7F6),
       appBar: AppBar(
         elevation: 0,
-        backgroundColor: const Color(0xFFF8F7F6),
+        backgroundColor: Theme.of(context).colorScheme.surface,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
           onPressed: () {
@@ -242,9 +241,9 @@ class _DeviceHeader extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFF0EDEB)),
+        border: Border.all(color: Theme.of(context).colorScheme.surfaceContainerLow),
       ),
 
       child: Column(
@@ -253,8 +252,8 @@ class _DeviceHeader extends StatelessWidget {
             width: 72,
             height: 72,
 
-            decoration: const BoxDecoration(
-              color: Color(0xFFE8F7F5),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
               shape: BoxShape.circle,
             ),
             child: const Icon(
@@ -268,10 +267,10 @@ class _DeviceHeader extends StatelessWidget {
           Text(
             deviceName,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF302B29),
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
 
@@ -279,7 +278,7 @@ class _DeviceHeader extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: const Color(0xFFE8F7F5),
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
               borderRadius: BorderRadius.circular(20),
             ),
 
@@ -311,9 +310,9 @@ class _DeviceInformationCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFF0EDEB)),
+        border: Border.all(color: Theme.of(context).colorScheme.surfaceContainerLow),
       ),
       child: Column(
         children: [
@@ -389,7 +388,7 @@ class _LogoutCurrentDeviceCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: const Color(0xFFFFDADA)),
       ),
@@ -401,8 +400,8 @@ class _LogoutCurrentDeviceCard extends StatelessWidget {
               Container(
                 width: 42,
                 height: 42,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFFFECEC),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerLow,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -427,10 +426,10 @@ class _LogoutCurrentDeviceCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       l10n.logoutCurrentDeviceSubtitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
                         height: 1.35,
-                        color: Color(0xFF8A8481),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -486,7 +485,7 @@ class _InformationRow extends StatelessWidget {
             child: Text(
               label,
 
-              style: const TextStyle(fontSize: 13, color: Color(0xFF817A76)),
+              style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
           ),
 
@@ -498,10 +497,10 @@ class _InformationRow extends StatelessWidget {
 
               textAlign: TextAlign.right,
 
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF302B29),
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ),
@@ -516,11 +515,11 @@ class _InformationDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Divider(
+    return Divider(
       height: 1,
       indent: 16,
       endIndent: 16,
-      color: Color(0xFFF1EFED),
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
     );
   }
 }

@@ -2,7 +2,7 @@ import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -12,6 +12,7 @@ import '../../../../shared/widgets/payment_operator_logo.dart';
 import '../../../beneficiaries/domain/model/beneficiary_contact.dart';
 import '../../../beneficiaries/presentation/widget/beneficiary_avatar.dart';
 import '../../../payment_cards/presentation/view/card_text.dart';
+import '../../../payment_cards/domain/model/saved_payment_card.dart';
 import '../../domain/exception/transfer_exception.dart';
 import '../../domain/model/paypal_return_link.dart';
 import '../../domain/model/transfer_amount_input.dart';
@@ -105,7 +106,7 @@ class _TransferViewState extends State<TransferView> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -247,7 +248,7 @@ class _TransferViewState extends State<TransferView> {
     final quote = vm.quote;
     final flag = contact == null ? '' : beneficiaryFlag(contact.countryCode);
     final fundingMethods = vm.availableFundingMethods;
-    final cards = vm.savedCards;
+    final cards = vm.isBankTransfer ? const <SavedPaymentCard>[] : vm.savedCards;
     final fundingValue = vm.fundingSelectionValue;
     final fundingValues = [
       for (final method in fundingMethods)
@@ -256,9 +257,8 @@ class _TransferViewState extends State<TransferView> {
     ];
     _synchronizeQuotedAmount(vm);
     return PopScope(
-      canPop: !vm.confirming,
+      canPop: !vm.confirming || vm.collectionPending,
       child: Scaffold(
-        backgroundColor: const Color(0xFFFDFDFD),
         body: SafeArea(
           child: Column(
             children: [
@@ -271,7 +271,7 @@ class _TransferViewState extends State<TransferView> {
                       Align(
                         alignment: Alignment.centerLeft,
                         child: IconButton(
-                          onPressed: vm.confirming ? null : () => context.pop(),
+                          onPressed: vm.confirming && !vm.collectionPending ? null : () => context.pop(),
                           icon: const Icon(Icons.close_rounded, size: 28),
                         ),
                       ),
@@ -281,20 +281,20 @@ class _TransferViewState extends State<TransferView> {
                           Expanded(
                             child: Text(
                               l10n.transferSendTitle,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 24,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF262329),
+                                color: Theme.of(context).colorScheme.onSurface,
                               ),
                             ),
                           ),
                           if (contact != null)
                             Text(
                               ('$flag ' + contact.countryName).trim(),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFF38333A),
+                                color: Theme.of(context).colorScheme.onSurface,
                               ),
                             ),
                         ],
@@ -303,7 +303,7 @@ class _TransferViewState extends State<TransferView> {
                       _BeneficiaryCard(
                         contact: contact,
                         loading: vm.initializing,
-                        onTap: vm.confirming
+                        onTap: vm.confirming || vm.collectionPending
                             ? null
                             : () => _chooseBeneficiary(vm),
                       ),
@@ -316,7 +316,7 @@ class _TransferViewState extends State<TransferView> {
                               label: l10n.transferYouSend,
                               controller: _sentAmount,
                               currency: _displayCurrency(vm.sentCurrency),
-                              enabled: !vm.confirming,
+                              enabled: !vm.confirming && !vm.collectionPending,
                               loading:
                                   vm.quoting &&
                                   vm.amountInput == TransferAmountInput.received,
@@ -333,7 +333,7 @@ class _TransferViewState extends State<TransferView> {
                                     contact?.currencyCode ??
                                     '',
                               ),
-                              enabled: !vm.confirming && contact != null,
+                              enabled: !vm.confirming && !vm.collectionPending && contact != null,
                               loading:
                                   vm.quoting &&
                                   vm.amountInput == TransferAmountInput.sent,
@@ -352,7 +352,7 @@ class _TransferViewState extends State<TransferView> {
                             vm.amountInput == TransferAmountInput.sent
                             ? vm.sentAmount
                             : null,
-                        enabled: !vm.confirming,
+                        enabled: !vm.confirming && !vm.collectionPending,
                         onSelected: (amount) =>
                             _selectSuggestedAmount(vm, amount),
                       ),
@@ -360,8 +360,8 @@ class _TransferViewState extends State<TransferView> {
                         const SizedBox(height: 24),
                         Text(
                           l10n.transferOperator.toUpperCase(),
-                          style: const TextStyle(
-                            color: Color(0xFF777274),
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                           ),
@@ -372,7 +372,7 @@ class _TransferViewState extends State<TransferView> {
                             key: ValueKey('transfer-payout-${option.id}'),
                             name: option.name,
                             selected: option.id == vm.selectedPayoutOperatorId,
-                            enabled: !vm.confirming,
+                            enabled: !vm.confirming && !vm.collectionPending,
                             onTap: () => vm.selectPayoutOperator(option.id),
                           ),
                           const SizedBox(height: 8),
@@ -385,24 +385,41 @@ class _TransferViewState extends State<TransferView> {
                       const SizedBox(height: 18),
                       Text(
                         l10n.transferFundingLabel.toUpperCase(),
-                        style: const TextStyle(
-                          color: Color(0xFF777274),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       const SizedBox(height: 9),
+                      if (vm.isBankTransfer) ...[
+                        Text(l10n.bankSandboxNotice, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                        const SizedBox(height: 12),
+                        if (!vm.mobileMoneyAvailable)
+                          _InlineError(message: l10n.payinNoSource, onRetry: vm.refreshMobileMoney),
+                        DropdownButtonFormField<String>(
+                          key: ValueKey('mobile-source-${vm.sourceProvider}'),
+                          initialValue: vm.sourceProviders.any((p) => p.provider == vm.sourceProvider) ? vm.sourceProvider : null,
+                          isExpanded: true,
+                          decoration: _methodFieldDecoration(context).copyWith(labelText: l10n.payinChooseNetwork),
+                          items: [for (final p in vm.sourceProviders) DropdownMenuItem(value: p.provider,
+                            child: Text('${p.label} · ${p.maskedPhone}', overflow: TextOverflow.ellipsis))],
+                          onChanged: vm.busy ? null : vm.selectSourceProvider,
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      if (vm.mobilePayment != null) _MobileMoneyStatus(viewModel: vm, onConfirmed: (id) => context.pop(id)),
                       if (vm.paymentConfigurationFailed)
                         _InlineError(message: cardText(context, 'stripeUnavailable'), onRetry: vm.refreshCards),
                       if (vm.stripeUnsupported)
                         _InlineError(message: cardText(context, 'stripeUnsupported')),
-                      if (vm.stripeEnabled && !vm.paymentConfigurationLoading &&
+                      if (!vm.isBankTransfer && vm.stripeEnabled && !vm.paymentConfigurationLoading &&
                           !vm.paymentConfigurationFailed && !vm.supportsStripeApplePay)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 8),
                           child: Text(cardText(context, vm.applePayRequiresIos
                               ? 'applePayIosOnly' : 'applePayUnavailable'),
-                            style: const TextStyle(color: Color(0xFF777274))),
+                            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                         ),
                       SizedBox(
                         key: const ValueKey('transfer-funding-field'),
@@ -412,7 +429,7 @@ class _TransferViewState extends State<TransferView> {
                           initialValue: fundingValues.contains(fundingValue) ? fundingValue : null,
                           hint: vm.paymentConfigurationLoading
                               ? Text(cardText(context, 'paymentLoading')) : null,
-                          decoration: _methodFieldDecoration(),
+                          decoration: _methodFieldDecoration(context),
                           isExpanded: true,
                           items: [
                             for (final method in fundingMethods)
@@ -427,7 +444,7 @@ class _TransferViewState extends State<TransferView> {
                                   size: 20, color: Color(0xFF24466E)), const SizedBox(width: 10),
                                   Text(card.displayLabel)])),
                           ],
-                          onChanged: vm.confirming || vm.paymentConfigurationLoading ||
+                          onChanged: vm.confirming || vm.collectionPending || vm.paymentConfigurationLoading ||
                               vm.stripeUnsupported || vm.paymentConfigurationFailed
                               ? null : (value) {
                                   if (value == null) return;
@@ -441,7 +458,7 @@ class _TransferViewState extends State<TransferView> {
                                 },
                         ),
                       ),
-                      Align(
+                      if (!vm.isBankTransfer) Align(
                         alignment: Alignment.centerLeft,
                         child: TextButton.icon(
                           onPressed: vm.confirming ? null : () async {
@@ -459,7 +476,7 @@ class _TransferViewState extends State<TransferView> {
                         _QuoteLine(
                           label: l10n.transferCurrentRate,
                           value:
-                              '1 ${quote.sentCurrency} = ${_decimal(quote.customerRate)} ${quote.receivedCurrency}',
+                              '1 ${quote.sentCurrency} = ${_exchangeRateDecimal(quote.customerRate)} ${quote.receivedCurrency}',
                         ),
                         const SizedBox(height: 8),
                         _QuoteLine(
@@ -470,8 +487,8 @@ class _TransferViewState extends State<TransferView> {
                         Text(
                           l10n.transferChooseForQuote,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Color(0xFF8A8587),
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                             height: 1.4,
                           ),
                         ),
@@ -500,7 +517,7 @@ class _TransferViewState extends State<TransferView> {
                     ),
                   ),
                   child: vm.quoting
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 23,
                           height: 23,
                           child: CircularProgressIndicator(
@@ -539,12 +556,12 @@ class _BeneficiaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Material(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
         side: BorderSide(
           color: contact == null
               ? const Color(0xFFFF9800)
-              : const Color(0xFFE0DCDD),
+              : Theme.of(context).colorScheme.outlineVariant,
         ),
         borderRadius: BorderRadius.circular(9),
       ),
@@ -576,9 +593,9 @@ class _BeneficiaryCard extends StatelessWidget {
                         children: [
                           Text(
                             l10n.transferBeneficiary.toUpperCase(),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
-                              color: Color(0xFF9B9598),
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -608,9 +625,9 @@ class _BeneficiaryCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             l10n.transferBeneficiary.toUpperCase(),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
-                              color: Color(0xFF9B9598),
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -626,8 +643,8 @@ class _BeneficiaryCard extends StatelessWidget {
                       '${beneficiaryFlag(contact!.countryCode)}  ${contact!.fullName}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFF332F34),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 16,
                         fontWeight: FontWeight.w500,
                       ),
@@ -638,8 +655,8 @@ class _BeneficiaryCard extends StatelessWidget {
                         if (contact!.phoneE164?.isNotEmpty == true)
                           contact!.phoneE164!,
                       ].join('  '),
-                      style: const TextStyle(
-                        color: Color(0xFF898487),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 13,
                       ),
                     ),
@@ -670,11 +687,11 @@ class _PayoutOptionTile extends StatelessWidget {
     selected: selected,
     button: true,
     child: Material(
-      color: selected ? const Color(0xFFFFF8EC) : Colors.white,
+      color: selected ? Theme.of(context).colorScheme.surfaceContainerLow : Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(9),
         side: BorderSide(
-          color: selected ? const Color(0xFFFF9400) : const Color(0xFFE8E5E4),
+          color: selected ? const Color(0xFFFF9400) : Theme.of(context).colorScheme.outlineVariant,
           width: selected ? 1.5 : 1,
         ),
       ),
@@ -702,7 +719,7 @@ class _PayoutOptionTile extends StatelessWidget {
                 ),
                 Icon(
                   selected ? Icons.check_circle_rounded : Icons.circle_outlined,
-                  color: selected ? const Color(0xFFFF9400) : const Color(0xFFB9B4B3),
+                  color: selected ? const Color(0xFFFF9400) : Theme.of(context).colorScheme.outlineVariant,
                 ),
               ],
             ),
@@ -740,7 +757,7 @@ class _AmountField extends StatelessWidget {
     ],
     onChanged: onChanged,
     style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w500),
-    decoration: _fieldDecoration().copyWith(
+    decoration: _fieldDecoration(context).copyWith(
       labelText: label.toUpperCase(),
       suffixIcon: loading
           ? const Padding(
@@ -752,8 +769,8 @@ class _AmountField extends StatelessWidget {
             )
           : null,
       suffixText: loading ? null : currency,
-      suffixStyle: const TextStyle(
-        color: Color(0xFF777274),
+      suffixStyle: TextStyle(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
         fontWeight: FontWeight.w600,
       ),
     ),
@@ -783,8 +800,8 @@ class _SuggestedAmounts extends StatelessWidget {
     children: [
       Text(
         title.toUpperCase(),
-        style: const TextStyle(
-          color: Color(0xFF777274),
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
           fontSize: 12,
           fontWeight: FontWeight.w700,
         ),
@@ -799,16 +816,16 @@ class _SuggestedAmounts extends StatelessWidget {
               label: Text(_suggestedAmountLabel(amount, currency)),
               selected: selectedAmount == amount,
               onSelected: enabled ? (_) => onSelected(amount) : null,
-              selectedColor: const Color(0xFFFFE4BA),
+              selectedColor: Theme.of(context).colorScheme.surfaceContainerHigh,
               side: BorderSide(
                 color: selectedAmount == amount
                     ? const Color(0xFFFF9400)
-                    : const Color(0xFFE0DCDD),
+                    : Theme.of(context).colorScheme.outlineVariant,
               ),
               labelStyle: TextStyle(
                 color: selectedAmount == amount
                     ? const Color(0xFFC86E00)
-                    : const Color(0xFF514B4D),
+                    : Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.w600,
               ),
               showCheckmark: false,
@@ -827,7 +844,7 @@ class _QuoteLine extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     '$label : $value',
     textAlign: TextAlign.center,
-    style: const TextStyle(color: Color(0xFF8A8587), fontSize: 14),
+    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 14),
   );
 }
 
@@ -839,7 +856,7 @@ class _InlineError extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: const Color(0xFFFFF1E8),
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(10),
     ),
     child: Row(
@@ -875,7 +892,7 @@ class _TransferReviewSheet extends StatelessWidget {
       final quote = viewModel.quote!;
       final contact = viewModel.beneficiary!;
       return PopScope(
-        canPop: !viewModel.confirming,
+        canPop: !viewModel.confirming || viewModel.collectionPending,
         child: SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
             24,
@@ -891,7 +908,7 @@ class _TransferReviewSheet extends StatelessWidget {
                   width: 42,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFD7D2D3),
+                    color: Theme.of(context).colorScheme.outlineVariant,
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -903,7 +920,7 @@ class _TransferReviewSheet extends StatelessWidget {
                     key: const ValueKey('transfer-review-back'),
                     tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                     icon: const BackButtonIcon(),
-                    onPressed: viewModel.confirming
+                    onPressed: viewModel.confirming && !viewModel.collectionPending
                         ? null
                         : () => Navigator.of(context).pop(),
                   ),
@@ -935,6 +952,11 @@ class _TransferReviewSheet extends StatelessWidget {
                 name: viewModel.selectedPayoutName ?? '—',
                 operatorName: viewModel.selectedPayoutName,
               ),
+              if (contact.isBankAccount) ...[
+                _ReviewLine(label: l10n.bankIbanLabel, value: contact.maskedIban ?? '—'),
+                Text(l10n.bankSandboxNotice, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                const SizedBox(height: 12),
+              ],
               _ReviewLine(
                 key: const ValueKey('transfer-review-sent'),
                 label: l10n.transferSent,
@@ -946,7 +968,7 @@ class _TransferReviewSheet extends StatelessWidget {
                 name: viewModel.fundingMethod == TransferFundingMethod.card &&
                         viewModel.selectedCard != null
                     ? viewModel.selectedCard!.displayLabel
-                    : _fundingLabel(l10n, viewModel.fundingMethod),
+                    : viewModel.isBankTransfer ? (viewModel.sourceFundingLabel ?? l10n.fundingMobileMoney) : _fundingLabel(l10n, viewModel.fundingMethod),
                 logoAsset: _fundingLogoAsset(viewModel.fundingMethod),
                 fallbackIcon: _fundingIcon(viewModel.fundingMethod),
               ),
@@ -958,7 +980,7 @@ class _TransferReviewSheet extends StatelessWidget {
               _ReviewLine(
                 label: l10n.transferRate,
                 value:
-                    '1 ${quote.sentCurrency} = ${_decimal(quote.customerRate)} ${quote.receivedCurrency}',
+                    '1 ${quote.sentCurrency} = ${_exchangeRateDecimal(quote.customerRate)} ${quote.receivedCurrency}',
               ),
               _ReviewLine(
                 label: l10n.transferReceived,
@@ -977,14 +999,16 @@ class _TransferReviewSheet extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFF2DC),
+                  color: Theme.of(context).colorScheme.surfaceContainerHigh,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
                   l10n.transferTrustWarning,
-                  style: const TextStyle(color: Color(0xFF765143), height: 1.4),
+                  style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.4),
                 ),
               ),
+              if (viewModel.mobilePayment != null)
+                _MobileMoneyStatus(viewModel: viewModel, onConfirmed: onConfirmed),
               if (viewModel.error != null) ...[
                 const SizedBox(height: 14),
                 Text(
@@ -1009,7 +1033,7 @@ class _TransferReviewSheet extends StatelessWidget {
                   ),
                 ),
                 child: viewModel.confirming
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 22,
                         height: 22,
                         child: CircularProgressIndicator(
@@ -1018,7 +1042,7 @@ class _TransferReviewSheet extends StatelessWidget {
                         ),
                       )
                     : Text(
-                        l10n.transferConfirm,
+                        viewModel.collectionPending ? l10n.payinCheckStatus : l10n.transferConfirm,
                         style: const TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w700,
@@ -1031,6 +1055,33 @@ class _TransferReviewSheet extends StatelessWidget {
       );
     },
   );
+}
+
+class _MobileMoneyStatus extends StatelessWidget {
+  final TransferViewModel viewModel;
+  final ValueChanged<String> onConfirmed;
+  const _MobileMoneyStatus({required this.viewModel, required this.onConfirmed});
+  @override
+  Widget build(BuildContext context) {
+    final payment = viewModel.mobilePayment;
+    if (payment == null) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    final message = payment.status == 'REFUND_PENDING' ? l10n.payinRefundPending
+        : payment.terminal ? l10n.payinFailed : payment.transferId != null ? l10n.bankSandboxNotice : l10n.payinPending;
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 12), padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerLow, borderRadius: BorderRadius.circular(12)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(message), const SizedBox(height: 6),
+        Text(payment.maskedIban, textDirection: TextDirection.ltr),
+        if ((payment.pending || payment.transferId != null) && !viewModel.confirming)
+          TextButton(onPressed: () async {
+            final result = await viewModel.continueMobileMoney();
+            if (result != null && context.mounted) onConfirmed(result.id);
+          }, child: Text(l10n.payinCheckStatus)),
+      ]),
+    );
+  }
 }
 
 class _ReviewLine extends StatelessWidget {
@@ -1056,8 +1107,8 @@ class _ReviewLine extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(
-                color: Color(0xFF777274),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -1071,7 +1122,7 @@ class _ReviewLine extends StatelessWidget {
                     value,
                     textAlign: TextAlign.right,
                     style: TextStyle(
-                      color: const Color(0xFF2D292E),
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontWeight: emphasized ? FontWeight.w800 : FontWeight.w600,
                       fontSize: emphasized ? 17 : 15,
                     ),
@@ -1137,28 +1188,28 @@ const double _transferMethodFieldHeight = 64;
 const double _reviewLogoWidth = 56;
 const double _reviewLogoHeight = 28;
 
-InputDecoration _methodFieldDecoration() => _fieldDecoration().copyWith(
+InputDecoration _methodFieldDecoration(BuildContext context) => _fieldDecoration(context).copyWith(
   constraints: const BoxConstraints.tightFor(height: _transferMethodFieldHeight),
   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
 );
 
-InputDecoration _fieldDecoration() => InputDecoration(
+InputDecoration _fieldDecoration(BuildContext context) => InputDecoration(
   filled: true,
-  fillColor: Colors.white,
+  fillColor: Theme.of(context).colorScheme.surface,
   border: OutlineInputBorder(
     borderRadius: BorderRadius.circular(9),
-    borderSide: const BorderSide(color: Color(0xFFE0DCDD)),
+    borderSide: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
   ),
   enabledBorder: OutlineInputBorder(
     borderRadius: BorderRadius.circular(9),
-    borderSide: const BorderSide(color: Color(0xFFE0DCDD)),
+    borderSide: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
   ),
   focusedBorder: OutlineInputBorder(
     borderRadius: BorderRadius.circular(9),
     borderSide: const BorderSide(color: Color(0xFFFF9400), width: 1.3),
   ),
-  labelStyle: const TextStyle(
-    color: Color(0xFF9B9598),
+  labelStyle: TextStyle(
+    color: Theme.of(context).colorScheme.onSurfaceVariant,
     fontSize: 11,
     fontWeight: FontWeight.w700,
   ),
@@ -1202,8 +1253,19 @@ String? _fundingLogoAsset(TransferFundingMethod method) => switch (method) {
   TransferFundingMethod.applePay => 'assets/images/transfer/apple_pay.png',
   TransferFundingMethod.googlePay => 'assets/images/transfer/google_pay.png',
   TransferFundingMethod.paypal => 'assets/images/transfer/paypal.png',
-  TransferFundingMethod.card => null,
+  TransferFundingMethod.card || TransferFundingMethod.mobileMoney => null,
 };
+
+String _exchangeRateDecimal(num value) {
+  if (value > 0 && value < 0.01) {
+    var fixed = value.toStringAsFixed(10);
+    while (fixed.endsWith('0')) {
+      fixed = fixed.substring(0, fixed.length - 1);
+    }
+    return fixed.endsWith('.') ? fixed.substring(0, fixed.length - 1) : fixed;
+  }
+  return _decimal(value);
+}
 
 String _decimal(num value) {
   final asDouble = value.toDouble();
@@ -1276,6 +1338,7 @@ String _fundingLabel(
   TransferFundingMethod.googlePay => l10n.transferFundingGooglePay,
   TransferFundingMethod.paypal => l10n.transferFundingPaypal,
   TransferFundingMethod.card => l10n.transferFundingCard,
+  TransferFundingMethod.mobileMoney => l10n.fundingMobileMoney,
 };
 
 IconData _fundingIcon(TransferFundingMethod method) => switch (method) {
@@ -1283,4 +1346,5 @@ IconData _fundingIcon(TransferFundingMethod method) => switch (method) {
   TransferFundingMethod.googlePay => Icons.g_mobiledata_rounded,
   TransferFundingMethod.paypal => Icons.account_balance_wallet_rounded,
   TransferFundingMethod.card => Icons.credit_card_rounded,
+  TransferFundingMethod.mobileMoney => Icons.phone_android_rounded,
 };

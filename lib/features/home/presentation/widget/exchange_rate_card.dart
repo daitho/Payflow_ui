@@ -39,8 +39,8 @@ class ExchangeRateCard extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(
-                  color: Color(0xFF272321),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                 ),
@@ -53,8 +53,8 @@ class ExchangeRateCard extends StatelessWidget {
                 children: [
                   Text(
                     '${l10n.homeMainCurrency} : ',
-                    style: const TextStyle(
-                      color: Color(0xFF8A827E),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                     ),
@@ -72,8 +72,8 @@ class ExchangeRateCard extends StatelessWidget {
 
                   Text(
                     rate.sourceCurrencyCode,
-                    style: const TextStyle(
-                      color: Color(0xFF393330),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                     ),
@@ -89,7 +89,7 @@ class ExchangeRateCard extends StatelessWidget {
         // CARD
         // =====================================================
         Material(
-          color: Colors.white,
+          color: Theme.of(context).colorScheme.surface,
 
           borderRadius: BorderRadius.circular(12),
 
@@ -102,11 +102,11 @@ class ExchangeRateCard extends StatelessWidget {
               width: double.infinity,
 
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.surface,
 
                 borderRadius: BorderRadius.circular(12),
 
-                border: Border.all(color: const Color(0xFFE4E0DE)),
+                border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
               ),
 
               child: IntrinsicHeight(
@@ -216,8 +216,8 @@ class _RateRow extends StatelessWidget {
                 ' → '
                 '${rate.targetCurrencyCode}',
 
-                style: const TextStyle(
-                  color: Color(0xFF302B28),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                 ),
@@ -228,8 +228,8 @@ class _RateRow extends StatelessWidget {
               Text(
                 AppLocalizations.of(context).homeExchangeRateSubtitle,
 
-                style: const TextStyle(
-                  color: Color(0xFFAAA3A0),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 12,
                   fontWeight: FontWeight.w400,
                 ),
@@ -247,7 +247,7 @@ class _RateRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
 
           decoration: BoxDecoration(
-            color: const Color(0xFFEAF8EE),
+            color: Theme.of(context).colorScheme.surfaceContainerLow,
 
             borderRadius: BorderRadius.circular(8),
 
@@ -260,8 +260,8 @@ class _RateRow extends StatelessWidget {
             '${formatter.format(rate.rate)} '
             '${rate.targetCurrencyCode}',
 
-            style: const TextStyle(
-              color: Color(0xFF3F5748),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),

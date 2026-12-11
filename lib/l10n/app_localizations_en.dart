@@ -220,6 +220,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get securityAndPrivacySubtitle => 'Password, biometrics and sessions';
 
   @override
+  String get darkMode => 'Dark mode';
+
+  @override
   String get preferences => 'Preferences';
 
   @override
@@ -828,7 +831,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Enter the number with its country code, e.g. +237…';
 
   @override
-  String get contactNoOperators => 'No Mobile Money services available.';
+  String get contactNoOperators => 'No receiving destinations are currently available for your account.';
 
   @override
   String get contactNetworkError =>
@@ -851,8 +854,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Unable to complete this action. Please try again.';
 
   @override
-  String get contactUnavailable =>
-      'This destination cannot be edited in the Mobile Money form.';
+  String get contactUnavailable => 'This receiving method is currently unavailable.';
 
   @override
   String get transferSendTitle => 'Send money';
@@ -1014,4 +1016,37 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get changePasswordUnexpectedError =>
       'Unable to change the password right now.';
+  @override
+  String get bankIbanLabel => 'IBAN';
+
+  @override
+  String get bankIbanHint => 'e.g. FR14 2004 1010 0505 0001 3M02 606';
+
+  @override
+  String get bankIbanInvalid => 'Enter a valid supported European IBAN.';
+
+  @override
+  String get bankSandboxNotice => 'Test mode: pawaPay sandbox collection and simulated bank payout. No real bank transfer.';
+
+  @override
+  String get fundingMobileMoney => 'Mobile Money · pawaPay';
+
+  @override
+  String get payinChooseNetwork => 'Wallet to debit';
+
+  @override
+  String get payinNoSource => 'Mobile Money is unavailable. Check your account country, currency and verified phone number.';
+
+  @override
+  String get payinPending => 'Waiting for Mobile Money approval. You may leave this screen; tracking will continue.';
+
+  @override
+  String get payinCheckStatus => 'Check payment status';
+
+  @override
+  String get payinFailed => 'Payment failed or was refunded. Check your history before starting again.';
+
+  @override
+  String get payinRefundPending => 'Refund pending confirmation.';
+
 }

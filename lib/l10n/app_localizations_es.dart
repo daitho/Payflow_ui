@@ -222,6 +222,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get securityAndPrivacySubtitle => 'Contraseña, biometría y sesiones';
 
   @override
+  String get darkMode => 'Modo oscuro';
+
+  @override
   String get preferences => 'Preferencias';
 
   @override
@@ -841,8 +844,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Introduce el número con su prefijo internacional, p. ej., +237…';
 
   @override
-  String get contactNoOperators =>
-      'No hay servicios de dinero móvil disponibles.';
+  String get contactNoOperators => 'Actualmente no hay destinos de recepción disponibles para tu cuenta.';
 
   @override
   String get contactNetworkError => 'Conexión no disponible. Comprueba tu red.';
@@ -864,8 +866,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se puede completar esta acción. Inténtalo de nuevo.';
 
   @override
-  String get contactUnavailable =>
-      'Este destino no se puede editar en el formulario de dinero móvil.';
+  String get contactUnavailable => 'Este método de recepción no está disponible actualmente.';
 
   @override
   String get transferSendTitle => 'Enviar dinero';
@@ -1028,4 +1029,37 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get changePasswordUnexpectedError =>
       'No se puede cambiar la contraseña en este momento.';
+  @override
+  String get bankIbanLabel => 'IBAN';
+
+  @override
+  String get bankIbanHint => 'Ej. FR14 2004 1010 0505 0001 3M02 606';
+
+  @override
+  String get bankIbanInvalid => 'Introduce un IBAN europeo válido y compatible.';
+
+  @override
+  String get bankSandboxNotice => 'Modo de prueba: cobro en pawaPay sandbox y envío bancario simulado. Sin transferencia bancaria real.';
+
+  @override
+  String get fundingMobileMoney => 'Mobile Money · pawaPay';
+
+  @override
+  String get payinChooseNetwork => 'Monedero a debitar';
+
+  @override
+  String get payinNoSource => 'Mobile Money no está disponible. Revisa el país, la moneda y el teléfono verificado de tu cuenta.';
+
+  @override
+  String get payinPending => 'Esperando autorización de Mobile Money. Puedes salir de esta pantalla; el seguimiento continuará.';
+
+  @override
+  String get payinCheckStatus => 'Consultar el pago';
+
+  @override
+  String get payinFailed => 'El pago falló o fue reembolsado. Revisa el historial antes de volver a empezar.';
+
+  @override
+  String get payinRefundPending => 'Reembolso pendiente de confirmación.';
+
 }

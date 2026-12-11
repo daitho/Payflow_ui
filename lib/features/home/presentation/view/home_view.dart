@@ -250,7 +250,7 @@ class _HomeViewState extends State<HomeView> {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFFE96C15),
 
-                    side: const BorderSide(color: Color(0xFFE2DDDA)),
+                    side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
 
                     padding: const EdgeInsets.symmetric(vertical: 13),
 
@@ -303,8 +303,8 @@ class _HomeErrorView extends StatelessWidget {
               Container(
                 width: 62,
                 height: 62,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFFFEEE3),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerLow,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -322,8 +322,8 @@ class _HomeErrorView extends StatelessWidget {
               Text(
                 l10n.homeLoadErrorTitle,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Color(0xFF302B28),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                 ),
@@ -337,8 +337,8 @@ class _HomeErrorView extends StatelessWidget {
               Text(
                 _homeErrorMessage(l10n, errorType),
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Color(0xFF847C78),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 13.5,
                   height: 1.4,
                 ),
@@ -384,7 +384,7 @@ class _InlineHomeError extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF2EA),
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -400,7 +400,7 @@ class _InlineHomeError extends StatelessWidget {
           Expanded(
             child: Text(
               _homeErrorMessage(l10n, errorType),
-              style: const TextStyle(color: Color(0xFF6D5A50), fontSize: 12.5),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12.5),
             ),
           ),
 
