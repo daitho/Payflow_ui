@@ -9,6 +9,7 @@ import '../../domain/model/iban.dart';
 import '../view_model/beneficiary_form_view_model.dart';
 import '../widget/beneficiary_avatar.dart';
 import '../widget/beneficiary_error.dart';
+import '../widget/iban_input_formatter.dart';
 
 class BeneficiaryFormView extends StatefulWidget {
   const BeneficiaryFormView({super.key});
@@ -176,7 +177,7 @@ class _BeneficiaryFormViewState extends State<BeneficiaryFormView> {
         : '';
     if (vm.ready && countries.isNotEmpty && !_initialized) {
       _name.text = vm.original?.fullName ?? '';
-      _iban.text = vm.original?.iban ?? '';
+      _iban.text = IbanInputFormatter.format(vm.original?.iban ?? '');
       final storedPhone = (vm.original?.phoneE164 ?? '').replaceAll(
         RegExp(r'[\s().-]'),
         '',
@@ -425,6 +426,7 @@ class _BeneficiaryFormViewState extends State<BeneficiaryFormView> {
                           TextFormField(
                             key: const ValueKey('beneficiary-iban'),
                             controller: _iban,
+                            inputFormatters: const [IbanInputFormatter()],
                             enabled: !vm.saving,
                             textCapitalization: TextCapitalization.characters,
                             autocorrect: false, enableSuggestions: false,
@@ -500,7 +502,7 @@ class _BeneficiaryFormViewState extends State<BeneficiaryFormView> {
                                   final saved = await vm.save(
                                     _name.text,
                                     '$dialCode${_phone.text}',
-                                    iban: vm.isBankAccount ? _iban.text : null,
+                                    iban: vm.isBankAccount ? normalizeIban(_iban.text) : null,
                                   );
                                   if (saved != null && context.mounted)
                                     context.pop(saved);
