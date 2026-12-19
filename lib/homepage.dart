@@ -344,7 +344,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _refreshHomeAndOpenTransfer(String? transferId) async {
     if (!mounted) return;
     final home = context.read<HomeViewModel>();
-    await context.read<PendingPayin>().refresh(home.load);
+    await context.read<PendingPayin>().refresh(() async {});
     if (!mounted) return;
     await home.load();
     if (!mounted || transferId == null) {

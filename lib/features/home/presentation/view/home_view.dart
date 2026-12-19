@@ -136,7 +136,7 @@ class _HomeViewState extends State<HomeView> {
 
       child: RefreshIndicator(
         onRefresh: () async {
-          await tracker?.refresh(viewModel.load);
+          await tracker?.refresh(() async {});
           await viewModel.load();
         },
 

@@ -1,4 +1,6 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pay_flow_ui/l10n/app_localizations.dart';
 import 'package:pay_flow_ui/features/beneficiaries/domain/service/beneficiary_service.dart';
 import 'package:pay_flow_ui/features/payments/domain/mobile_money_sandbox_funding.dart';
 import 'package:pay_flow_ui/features/payments/presentation/pending_payin.dart';
@@ -53,6 +55,28 @@ void main() {
     }
     expect(api.optionsCalls, 1);
     expect(api.reads, 0);
+    expect(api.starts, 0);
+  });
+
+  testWidgets('history row opens detail without checking until user taps', (tester) async {
+    final api = _Api();
+    final tracker = PendingPayin(api);
+    addTearDown(tracker.dispose);
+    await tracker.refresh(() async {});
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(body: PendingPayinCard(tracker, () async {})),
+    ));
+    await tester.pumpAndSettle();
+    final l10n = AppLocalizations.of(tester.element(find.byType(PendingPayinCard)));
+    expect(find.text(l10n.payinCheckStatus), findsNothing);
+    await tester.tap(find.text('Mobile Money'));
+    await tester.pumpAndSettle();
+    expect(api.reads, 0);
+    await tester.tap(find.text(l10n.payinCheckStatus));
+    await tester.pumpAndSettle();
+    expect(api.reads, 1);
     expect(api.starts, 0);
   });
 

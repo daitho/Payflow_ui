@@ -83,7 +83,7 @@ class TransferHistoryView extends StatelessWidget {
             Expanded(
               child: RefreshIndicator(
                 onRefresh: () async {
-                  await tracker?.refresh(vm.refresh);
+                  await tracker?.refresh(() async {});
                   await vm.refresh();
                 },
                 child: CustomScrollView(
