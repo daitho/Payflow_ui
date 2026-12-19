@@ -1,3 +1,6 @@
+import '../../features/profile/data/dio_account_repository.dart';
+import '../../features/profile/presentation/view/account_information_view.dart';
+import '../../features/profile/presentation/view_model/account_view_model.dart';
 import '../../features/payments/presentation/pending_payin.dart';
 import '../../features/payments/data/pawapay_sandbox_funding_service.dart';
 import '../../features/payments/data/stripe_test_funding_service.dart';
@@ -535,6 +538,16 @@ GoRouter _createRouter() {
             child: const VerificationCodeView(),
           );
         },
+      ),
+      GoRoute(
+        path: AppRoutes.accountInformation,
+        builder: (_, state) => ChangeNotifierProvider(
+          create: (_) => AccountViewModel(
+            DioAccountRepository(_dioClient.dio),
+            _sessionService.syncAccountPhone,
+          ),
+          child: const AccountInformationView(),
+        ),
       ),
       GoRoute(
         path: AppRoutes.profileSecurity,

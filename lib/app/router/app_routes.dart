@@ -32,6 +32,7 @@ abstract final class AppRoutes {
   // =========================================================
   // PROFILE
   // =========================================================
+  static const String accountInformation = '/profile/account-information';
   static const String profileSecurity = '/profile/security';
   static const String paymentCards = '/profile/payment-cards';
   static const String changePassword = '/profile/security/password';

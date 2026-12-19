@@ -58,7 +58,7 @@ class ProfileView extends StatelessWidget {
                     iconBackgroundColor: const Color(0xFFFFF0E8),
                     title: l10n.accountInformation,
                     subtitle: l10n.accountInformationSubtitle,
-                    onTap: () {},
+                    onTap: () => context.push(AppRoutes.accountInformation),
                   ),
                   const _Divider(),
                   ProfileMenuTile(

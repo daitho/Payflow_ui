@@ -122,6 +122,27 @@ class SessionService extends ChangeNotifier {
     return DateTime.tryParse(rawValue);
   }
 
+  /// Update only the authenticated user's in-memory snapshot, preserving token rotation.
+  void syncAccountPhone(String publicId, String? phone, bool verified) {
+    final session = _currentSession;
+    if (session == null || session.user.publicId != publicId) return;
+    final user = session.user;
+    if (user.phoneE164 == phone && user.phoneVerified == verified) return;
+    final updated = UserAuthModel(
+      id: user.id, publicId: publicId, email: user.email,
+      firstName: user.firstName, lastName: user.lastName,
+      phoneE164: phone, role: user.role, status: user.status,
+      verified: user.verified, emailVerified: user.emailVerified, phoneVerified: verified,
+    );
+    _currentUser = updated;
+    _currentSession = AuthSessionModel(
+      tokenType: session.tokenType, accessToken: session.accessToken,
+      accessExpiresAt: session.accessExpiresAt, refreshToken: session.refreshToken,
+      refreshExpiresAt: session.refreshExpiresAt, sessionId: session.sessionId, user: updated,
+    );
+    notifyListeners();
+  }
+
   Future<String?> readStoredSessionId() {
     return _secureStorage.read(key: _sessionIdKey);
   }
