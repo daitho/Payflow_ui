@@ -444,7 +444,7 @@ class _TransferViewState extends State<TransferView> {
                         ),
                         const SizedBox(height: 12),
                       ],
-                      if (vm.mobilePayment != null) _MobileMoneyStatus(viewModel: vm, onConfirmed: (id) => context.pop(id)),
+                      if (vm.mobilePayment != null) _MobileMoneyStatus(viewModel: vm),
                       if (vm.paymentConfigurationFailed)
                         _InlineError(message: cardText(context, 'stripeUnavailable'), onRetry: vm.refreshCards),
                       if (vm.stripeUnsupported)
@@ -1050,7 +1050,7 @@ class _TransferReviewSheet extends StatelessWidget {
                 ),
               ),
               if (viewModel.mobilePayment != null)
-                _MobileMoneyStatus(viewModel: viewModel, onConfirmed: onConfirmed),
+                _MobileMoneyStatus(viewModel: viewModel),
               if (viewModel.error != null) ...[
                 const SizedBox(height: 14),
                 Text(
@@ -1067,8 +1067,6 @@ class _TransferReviewSheet extends StatelessWidget {
                         if (!context.mounted || ModalRoute.of(context)?.isCurrent != true) return;
                         if (result != null) {
                           onConfirmed(result.id);
-                        } else if (viewModel.collectionPending) {
-                          Navigator.of(context).pop();
                         }
                       },
                 style: FilledButton.styleFrom(
@@ -1106,8 +1104,7 @@ class _TransferReviewSheet extends StatelessWidget {
 
 class _MobileMoneyStatus extends StatelessWidget {
   final TransferViewModel viewModel;
-  final ValueChanged<String> onConfirmed;
-  const _MobileMoneyStatus({required this.viewModel, required this.onConfirmed});
+  const _MobileMoneyStatus({required this.viewModel});
   @override
   Widget build(BuildContext context) {
     final payment = viewModel.mobilePayment;
@@ -1120,11 +1117,6 @@ class _MobileMoneyStatus extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(message), const SizedBox(height: 6),
         Text(payment.maskedIban, textDirection: TextDirection.ltr),
-        if ((payment.pending || payment.transferId != null) && !viewModel.confirming && !viewModel.checkingStatus)
-          TextButton(onPressed: () async {
-            final result = await viewModel.continueMobileMoney();
-            if (result != null && context.mounted) onConfirmed(result.id);
-          }, child: Text(l10n.payinCheckStatus)),
       ]),
     );
   }

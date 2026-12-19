@@ -39,7 +39,7 @@ class _Api implements MobileMoneySandboxFunding {
 }
 
 void main() {
-  testWidgets('covered screen pauses and resumes with remaining GET budget', (tester) async {
+  testWidgets('display and elapsed time never trigger provider status reads', (tester) async {
     final api = _Api();
     final tracker = PendingPayin(api);
     addTearDown(tracker.dispose);
@@ -52,7 +52,7 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     }
     expect(api.optionsCalls, 1);
-    expect(api.reads, 12);
+    expect(api.reads, 0);
     expect(api.starts, 0);
   });
 

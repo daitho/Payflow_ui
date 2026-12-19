@@ -1,7 +1,6 @@
 import '../../../payments/domain/test_funding_service.dart';
 import '../../../payments/domain/mobile_money_sandbox_funding.dart';
 import 'dart:async';
-import '../../../payments/domain/payin_poll.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
@@ -60,8 +59,8 @@ class TransferViewModel extends ChangeNotifier {
     } catch (_) { /* The normal card flow remains available if mobile-money setup is unavailable. */ }
     _notify();
   }
-  final _statusPoll = PayinPoll();
-  void setTrackingVisible(bool value) => _statusPoll.setVisible(value);
+  // Payment verification is user-initiated; never start polling on visibility.
+  void setTrackingVisible(bool value) {}
   bool _checkingStatus = false;
   bool get checkingStatus => _checkingStatus;
 
@@ -70,7 +69,6 @@ class TransferViewModel extends ChangeNotifier {
     final current = _mobilePayment;
     if (_disposed || _confirming || _checkingStatus || current == null ||
         !current.pending || _mobileMoneyFunding == null) return;
-    _statusPoll.cancel();
     _checkingStatus = true;
     _error = null;
     _notify();
@@ -93,15 +91,7 @@ class TransferViewModel extends ChangeNotifier {
       _checkingStatus = false;
       if (!_disposed) {
         _notify();
-        _scheduleStatusCheck();
       }
-    }
-  }
-
-  void _scheduleStatusCheck() {
-    _statusPoll.cancel();
-    if (!_disposed && _mobilePayment?.pending == true) {
-      _statusPoll.schedule(checkCollection);
     }
   }
 
@@ -118,7 +108,6 @@ class TransferViewModel extends ChangeNotifier {
       if (latest == null || latest.transferId == null) return null;
       return ConfirmedTransfer(id: latest.transferId!, status: latest.bankStatus);
     }
-    _statusPoll.cancel(reset: true);
     _confirming = true; _error = null; _notify();
     try {
       final currentQuote = await ensureQuote();
@@ -134,7 +123,7 @@ class TransferViewModel extends ChangeNotifier {
         return ConfirmedTransfer(id: payment.transferId!, status: payment.bankStatus);
       }
       if (payment.terminal) _error = TransferFailure.paymentNotCompleted;
-      // The review sheet can now close. Follow this intent with GET only.
+      // Retain the review. Only an explicit user action can request status.
       return null;
     } on TransferException catch(e) {
       if (!_disposed) _error = e.failure;
@@ -144,7 +133,7 @@ class TransferViewModel extends ChangeNotifier {
       if (!_disposed) _error = TransferFailure.unexpected;
       await refreshMobileMoney(); return null;
     } finally {
-      if (!_disposed) { _confirming = false; _notify(); _scheduleStatusCheck(); }
+      if (!_disposed) { _confirming = false; _notify(); }
     }
   }
   bool _paymentConfigurationFailed = false;
@@ -341,7 +330,6 @@ class TransferViewModel extends ChangeNotifier {
   Future<void> initialize() async {
     await refreshMobileMoney();
     if (collectionPending) {
-      _scheduleStatusCheck();
       await _loadCatalog();
       await refreshCards();
       return;
@@ -751,7 +739,6 @@ class TransferViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    _statusPoll.cancel();
     _quoteDebounce?.cancel();
     _quoteGeneration++;
     super.dispose();
