@@ -1,3 +1,4 @@
+import '../../../payments/presentation/pending_payin.dart';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -244,6 +245,40 @@ class _TransferViewState extends State<TransferView> {
   Widget build(BuildContext context) {
     final vm = context.watch<TransferViewModel>();
     final l10n = AppLocalizations.of(context);
+    if (vm.collectionPending) {
+      final payment = vm.mobilePayment!;
+      final id = payment.transferId;
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.transferDetailTitle)),
+        body: SafeArea(child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            const Icon(Icons.account_balance_rounded, size: 44),
+            const SizedBox(height: 16),
+            Text('Mobile Money', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 8),
+            Text(payment.maskedIban, textDirection: TextDirection.ltr),
+            const SizedBox(height: 12),
+            Text(payinMessage(l10n, payment)),
+            const SizedBox(height: 12),
+            Text(l10n.bankSandboxNotice, style: Theme.of(context).textTheme.bodySmall),
+            if (vm.error != null) Text(_errorText(l10n, vm.error)),
+            const SizedBox(height: 24),
+            if (vm.confirming || vm.checkingStatus)
+              const LinearProgressIndicator()
+            else if (id != null)
+              FilledButton(onPressed: () => context.pop(id), child: Text(l10n.transferDetailTitle))
+            else
+              FilledButton.icon(onPressed: vm.checkCollection,
+                icon: const Icon(Icons.refresh), label: Text(l10n.payinCheckStatus)),
+            TextButton(
+              onPressed: () => context.push(AppRoutes.transactionHistory),
+              child: Text(l10n.transferHistoryTitle),
+            ),
+          ],
+        )),
+      );
+    }
     final contact = vm.beneficiary;
     final quote = vm.quote;
     final flag = contact == null ? '' : beneficiaryFlag(contact.countryCode);
@@ -889,7 +924,13 @@ class _TransferReviewSheet extends StatelessWidget {
     animation: viewModel,
     builder: (context, _) {
       final l10n = AppLocalizations.of(context);
-      final quote = viewModel.quote!;
+      final quote = viewModel.quote;
+      if (quote == null) {
+        return SafeArea(child: TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(_errorText(l10n, viewModel.error)),
+        ));
+      }
       final contact = viewModel.beneficiary!;
       return PopScope(
         canPop: !viewModel.confirming || viewModel.collectionPending,
@@ -1018,11 +1059,16 @@ class _TransferReviewSheet extends StatelessWidget {
               ],
               const SizedBox(height: 20),
               FilledButton(
-                onPressed: viewModel.confirming
+                onPressed: viewModel.confirming || viewModel.checkingStatus
                     ? null
                     : () async {
                         final result = await onConfirm();
-                        if (result != null) onConfirmed(result.id);
+                        if (!context.mounted || ModalRoute.of(context)?.isCurrent != true) return;
+                        if (result != null) {
+                          onConfirmed(result.id);
+                        } else if (viewModel.collectionPending) {
+                          Navigator.of(context).pop();
+                        }
                       },
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(56),
@@ -1066,15 +1112,14 @@ class _MobileMoneyStatus extends StatelessWidget {
     final payment = viewModel.mobilePayment;
     if (payment == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
-    final message = payment.status == 'REFUND_PENDING' ? l10n.payinRefundPending
-        : payment.terminal ? l10n.payinFailed : payment.transferId != null ? l10n.bankSandboxNotice : l10n.payinPending;
+    final message = payinMessage(l10n, payment);
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 12), padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerLow, borderRadius: BorderRadius.circular(12)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(message), const SizedBox(height: 6),
         Text(payment.maskedIban, textDirection: TextDirection.ltr),
-        if ((payment.pending || payment.transferId != null) && !viewModel.confirming)
+        if ((payment.pending || payment.transferId != null) && !viewModel.confirming && !viewModel.checkingStatus)
           TextButton(onPressed: () async {
             final result = await viewModel.continueMobileMoney();
             if (result != null && context.mounted) onConfirmed(result.id);

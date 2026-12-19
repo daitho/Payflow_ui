@@ -1,3 +1,4 @@
+import 'features/payments/presentation/pending_payin.dart';
 import 'features/beneficiaries/presentation/view/beneficiaries_view.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -338,11 +339,12 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _refreshHomeAndOpenTransfer(String? transferId) async {
+    if (!mounted) return;
+    final home = context.read<HomeViewModel>();
+    await context.read<PendingPayin>().refresh(home.load);
+    if (!mounted) return;
+    await home.load();
     if (!mounted || transferId == null) {
-      return;
-    }
-    await context.read<HomeViewModel>().load();
-    if (!mounted) {
       return;
     }
     await context.push(AppRoutes.transactionDetailPath(transferId));

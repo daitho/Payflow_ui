@@ -59,33 +59,81 @@ class TransferViewModel extends ChangeNotifier {
     } catch (_) { /* The normal card flow remains available if mobile-money setup is unavailable. */ }
     _notify();
   }
+  Timer? _statusTimer;
+  int _checksLeft = 12;
+  bool _checkingStatus = false;
+  bool get checkingStatus => _checkingStatus;
+
+  // A restored intent is never submitted again, even after a timeout.
+  Future<void> checkCollection() async {
+    final current = _mobilePayment;
+    if (_disposed || _confirming || _checkingStatus || current == null ||
+        !current.pending || _mobileMoneyFunding == null) return;
+    _statusTimer?.cancel();
+    _checkingStatus = true;
+    _error = null;
+    _notify();
+    try {
+      final result = await _mobileMoneyFunding!.progress(current.paymentIntentId);
+      if (_disposed || _mobilePayment != current) return;
+      if (result.paymentIntentId != current.paymentIntentId) {
+        throw const TransferException(TransferFailure.invalidResponse);
+      }
+      _mobilePayment = result;
+      if (result.terminal && result.transferId == null) {
+        _invalidateQuote();
+        _error = TransferFailure.paymentNotCompleted;
+      }
+    } on TransferException catch (e) {
+      _error = e.failure;
+    } catch (_) {
+      _error = TransferFailure.unexpected;
+    } finally {
+      _checkingStatus = false;
+      if (!_disposed) {
+        _notify();
+        _scheduleStatusCheck();
+      }
+    }
+  }
+
+  void _scheduleStatusCheck() {
+    _statusTimer?.cancel();
+    if (!_disposed && _mobilePayment?.pending == true && _checksLeft-- > 0) {
+      _statusTimer = Timer(const Duration(seconds: 5), checkCollection);
+    }
+  }
+
   Future<ConfirmedTransfer?> continueMobileMoney() async {
-    if (_disposed || _confirming || _mobileMoneyFunding == null) return null;
+    if (_disposed || _confirming || _checkingStatus || _mobileMoneyFunding == null) return null;
     final pending = _mobilePayment;
     final existingTransfer = pending?.transferId;
     if (existingTransfer != null && pending != null) {
       return ConfirmedTransfer(id: existingTransfer, status: pending.bankStatus);
     }
+    if (pending?.pending == true) {
+      await checkCollection();
+      final latest = _mobilePayment;
+      if (latest == null || latest.transferId == null) return null;
+      return ConfirmedTransfer(id: latest.transferId!, status: latest.bankStatus);
+    }
+    _checksLeft = 12;
     _confirming = true; _error = null; _notify();
     try {
-      if (pending?.pending != true) {
-        final currentQuote = await ensureQuote();
-        if (_disposed || currentQuote == null || !mobileMoneyAvailable || _sourceProvider == null) return null;
-        _mobilePayment = await _mobileMoneyFunding!.start(quoteId: currentQuote.id,
-          provider: _sourceProvider!, idempotencyKey: _paymentIdempotencyKey ??= _uuid.v4());
+      final currentQuote = await ensureQuote();
+      if (_disposed || currentQuote == null || !mobileMoneyAvailable || _sourceProvider == null) return null;
+      final payment = await _mobileMoneyFunding!.start(
+        quoteId: currentQuote.id,
+        provider: _sourceProvider!,
+        idempotencyKey: _paymentIdempotencyKey ??= _uuid.v4(),
+      );
+      if (_disposed) return null;
+      _mobilePayment = payment;
+      if (payment.transferId != null) {
+        return ConfirmedTransfer(id: payment.transferId!, status: payment.bankStatus);
       }
-      // Bound the foreground wait. The durable server worker continues after navigation/app closure.
-      for (var attempt = 0; attempt < 20 && !_disposed; attempt++) {
-        final payment = _mobilePayment!;
-        _notify();
-        if (payment.transferId != null) return ConfirmedTransfer(id: payment.transferId!, status: payment.bankStatus);
-        if (payment.terminal) { _error = TransferFailure.paymentNotCompleted; return null; }
-        await Future<void>.delayed(const Duration(seconds: 2));
-        if (_disposed) return null;
-        _mobilePayment = await _mobileMoneyFunding!.progress(payment.paymentIntentId);
-      }
-      final latest = _mobilePayment;
-      if (!_disposed && latest != null && latest.transferId != null) return ConfirmedTransfer(id: latest.transferId!, status: latest.bankStatus);
+      if (payment.terminal) _error = TransferFailure.paymentNotCompleted;
+      // The review sheet can now close. Follow this intent with GET only.
       return null;
     } on TransferException catch(e) {
       if (!_disposed) _error = e.failure;
@@ -95,7 +143,7 @@ class TransferViewModel extends ChangeNotifier {
       if (!_disposed) _error = TransferFailure.unexpected;
       await refreshMobileMoney(); return null;
     } finally {
-      if (!_disposed) { _confirming = false; _notify(); }
+      if (!_disposed) { _confirming = false; _notify(); _scheduleStatusCheck(); }
     }
   }
   bool _paymentConfigurationFailed = false;
@@ -292,7 +340,10 @@ class TransferViewModel extends ChangeNotifier {
   Future<void> initialize() async {
     await refreshMobileMoney();
     if (collectionPending) {
-      await _loadCatalog(); await refreshCards(); return;
+      _scheduleStatusCheck();
+      await _loadCatalog();
+      await refreshCards();
+      return;
     }
     final id = seed.beneficiaryId?.trim();
     if (_initializing || _disposed) return;
@@ -699,6 +750,7 @@ class TransferViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _statusTimer?.cancel();
     _quoteDebounce?.cancel();
     _quoteGeneration++;
     super.dispose();

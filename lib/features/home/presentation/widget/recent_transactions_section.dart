@@ -8,6 +8,7 @@ class RecentTransactionsSection extends StatelessWidget {
   final List<HomeTransferModel> transactions;
 
   final bool hasMore;
+  final Widget? pending;
 
   final VoidCallback? onViewAll;
 
@@ -17,6 +18,7 @@ class RecentTransactionsSection extends StatelessWidget {
     super.key,
     required this.transactions,
     this.hasMore = false,
+    this.pending,
     this.onViewAll,
     this.onTransactionTap,
   });
@@ -45,7 +47,7 @@ class RecentTransactionsSection extends StatelessWidget {
               ),
             ),
 
-            if (hasMore && onViewAll != null)
+            if ((hasMore || pending != null) && onViewAll != null)
               TextButton(
                 onPressed: onViewAll,
                 child: Text(
@@ -65,12 +67,13 @@ class RecentTransactionsSection extends StatelessWidget {
         // =====================================================
         // EMPTY
         // =====================================================
-        if (transactions.isEmpty)
-          _EmptyTransactions(message: l10n.homeNoRecentTransactions)
+        if (pending != null) pending!,
+        if (transactions.isEmpty && pending == null)
+          _EmptyTransactions(message: l10n.homeNoRecentTransactions),
         // =====================================================
         // TRANSACTIONS
         // =====================================================
-        else
+        if (transactions.isNotEmpty)
           Container(
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surface,

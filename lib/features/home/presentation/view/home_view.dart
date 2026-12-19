@@ -1,3 +1,4 @@
+import '../../../payments/presentation/pending_payin.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -87,6 +88,7 @@ class _HomeViewState extends State<HomeView> {
   @override
   Widget build(BuildContext context) {
     final HomeViewModel viewModel = context.watch<HomeViewModel>();
+    final tracker = context.watch<PendingPayin?>();
 
     // =======================================================
     // FIRST LOADING
@@ -133,7 +135,10 @@ class _HomeViewState extends State<HomeView> {
       bottom: false,
 
       child: RefreshIndicator(
-        onRefresh: viewModel.load,
+        onRefresh: () async {
+          await tracker?.refresh(viewModel.load);
+          await viewModel.load();
+        },
 
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -220,6 +225,8 @@ class _HomeViewState extends State<HomeView> {
             // =================================================
             RecentTransactionsSection(
               transactions: home.recentTransactions,
+              pending: tracker != null && tracker.visible
+                  ? PendingPayinCard(tracker, viewModel.load) : null,
               hasMore: home.hasMoreTransactions,
 
               onViewAll: widget.onViewAllTransactions,

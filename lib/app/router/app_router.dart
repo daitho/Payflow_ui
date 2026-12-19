@@ -1,3 +1,4 @@
+import '../../features/payments/presentation/pending_payin.dart';
 import '../../features/payments/data/pawapay_sandbox_funding_service.dart';
 import '../../features/payments/data/stripe_test_funding_service.dart';
 import 'package:flutter/cupertino.dart';
@@ -322,10 +323,14 @@ GoRouter _createRouter() {
       ),
       GoRoute(
         path: AppRoutes.transactionHistory,
-        builder: (context, state) => ChangeNotifierProvider(
-          create: (_) =>
-              TransferHistoryViewModel(service: _transferHistoryService)
-                ..refresh(),
+        builder: (context, state) => MultiProvider(
+          providers: [
+            ChangeNotifierProvider(create: (_) =>
+                TransferHistoryViewModel(service: _transferHistoryService)..refresh()),
+            ChangeNotifierProvider(create: (context) =>
+                PendingPayin(PawaPaySandboxFundingService(_dioClient.dio))
+                  ..refresh(context.read<TransferHistoryViewModel>().refresh)),
+          ],
           child: const TransferHistoryView(),
         ),
       ),
@@ -485,6 +490,9 @@ GoRouter _createRouter() {
               ChangeNotifierProvider<HomeViewModel>(
                 create: (_) => HomeViewModel(service: _homeService),
               ),
+              ChangeNotifierProvider(create: (context) =>
+                  PendingPayin(PawaPaySandboxFundingService(_dioClient.dio))
+                    ..refresh(context.read<HomeViewModel>().load)),
             ],
             child: const HomePage(),
           );

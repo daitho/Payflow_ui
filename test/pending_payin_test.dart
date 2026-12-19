@@ -1,0 +1,81 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pay_flow_ui/features/beneficiaries/domain/service/beneficiary_service.dart';
+import 'package:pay_flow_ui/features/payments/domain/mobile_money_sandbox_funding.dart';
+import 'package:pay_flow_ui/features/payments/presentation/pending_payin.dart';
+import 'package:pay_flow_ui/features/transfer/domain/service/transfer_service.dart';
+import 'package:pay_flow_ui/features/transfer/presentation/view_model/transfer_view_model.dart';
+
+class _Transfers extends Fake implements TransferService {}
+class _Contacts extends Fake implements BeneficiaryService {}
+
+MobileMoneyFundingProgress payment(String status, {String? transfer}) =>
+    MobileMoneyFundingProgress(paymentIntentId: 'intent', status: status,
+      depositId: 'deposit', depositStatus: 'PENDING', bankStatus: 'NOT_STARTED',
+      maskedIban: 'FR••1234', transferId: transfer);
+
+class _Api implements MobileMoneySandboxFunding {
+  MobileMoneyFundingProgress? active = payment('PENDING');
+  bool offline = false;
+  int starts = 0;
+  @override
+  Future<MobileMoneyFundingOptions> options() async {
+    if (offline) throw StateError('offline');
+    return MobileMoneyFundingOptions(enabled: true, activePayment: active);
+  }
+  @override
+  Future<MobileMoneyFundingProgress> progress(String paymentId) async {
+    expect(paymentId, 'intent');
+    if (offline) throw StateError('offline');
+    return active!;
+  }
+  @override
+  Future<MobileMoneyFundingProgress> start({required String quoteId,
+      required String provider, required String idempotencyKey}) async {
+    starts++;
+    throw StateError('unexpected POST');
+  }
+}
+
+void main() {
+  test('intent survives network loss and gives way to transaction once', () async {
+    final api = _Api();
+    final tracker = PendingPayin(api);
+    addTearDown(tracker.dispose);
+    var loads = 0;
+    Future<void> reload() async { loads++; }
+    await tracker.refresh(reload);
+    expect(tracker.visible, isTrue);
+    api.offline = true;
+    await tracker.refresh(reload);
+    expect(tracker.visible, isTrue);
+    expect(tracker.failed, isTrue);
+    api.offline = false;
+    api.active = payment('CONSUMED', transfer: 'bank');
+    await tracker.refresh(reload);
+    await tracker.refresh(reload);
+    expect(tracker.visible, isFalse);
+    expect(loads, 1);
+    expect(api.starts, 0);
+  });
+
+  for (final status in ['FAILED', 'CANCELLED', 'REFUNDED', 'CONSUMED']) {
+    test('restored intent resolves to $status without another POST', () async {
+      final api = _Api();
+      final vm = TransferViewModel(transferService: _Transfers(),
+          beneficiaryService: _Contacts(), mobileMoneyFunding: api);
+      addTearDown(vm.dispose);
+      await vm.refreshMobileMoney();
+      expect(vm.collectionPending, isTrue);
+      api.offline = true;
+      await vm.checkCollection();
+      expect(vm.collectionPending, isTrue);
+      api.offline = false;
+      final id = status == 'CONSUMED' ? 'bank' : null;
+      api.active = payment(status, transfer: id);
+      final result = await vm.continueMobileMoney();
+      expect(result?.id, id);
+      if (id == null) expect(vm.collectionPending, isFalse);
+      expect(api.starts, 0);
+    });
+  }
+}

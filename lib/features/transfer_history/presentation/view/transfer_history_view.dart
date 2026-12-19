@@ -1,3 +1,4 @@
+import '../../../payments/presentation/pending_payin.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -42,6 +43,9 @@ class TransferHistoryView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<TransferHistoryViewModel>();
+    final tracker = context.watch<PendingPayin?>();
+    final showIntent = tracker?.visible == true && vm.filter.beneficiaryId == null &&
+        vm.filter.year == null && (vm.filter.status == null || vm.filter.status == 'PENDING');
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.transferHistoryTitle), centerTitle: true),
@@ -77,11 +81,19 @@ class TransferHistoryView extends StatelessWidget {
               ),
             Expanded(
               child: RefreshIndicator(
-                onRefresh: vm.refresh,
+                onRefresh: () async {
+                  await tracker?.refresh(vm.refresh);
+                  await vm.refresh();
+                },
                 child: CustomScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
-                    if (!vm.isLoading && vm.error == null && vm.items.isEmpty)
+                    if (showIntent)
+                      SliverToBoxAdapter(child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: PendingPayinCard(tracker!, vm.refresh),
+                      )),
+                    if (!showIntent && !vm.isLoading && vm.error == null && vm.items.isEmpty)
                       SliverFillRemaining(
                         hasScrollBody: false,
                         child: Center(
