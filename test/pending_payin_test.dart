@@ -16,14 +16,16 @@ MobileMoneyFundingProgress payment(String status, {String? transfer}) =>
 class _Api implements MobileMoneySandboxFunding {
   MobileMoneyFundingProgress? active = payment('PENDING');
   bool offline = false;
-  int starts = 0;
+  int starts = 0, reads = 0, optionsCalls = 0;
   @override
   Future<MobileMoneyFundingOptions> options() async {
     if (offline) throw StateError('offline');
+    optionsCalls++;
     return MobileMoneyFundingOptions(enabled: true, activePayment: active);
   }
   @override
   Future<MobileMoneyFundingProgress> progress(String paymentId) async {
+    reads++;
     expect(paymentId, 'intent');
     if (offline) throw StateError('offline');
     return active!;
@@ -37,6 +39,23 @@ class _Api implements MobileMoneySandboxFunding {
 }
 
 void main() {
+  testWidgets('covered screen pauses and resumes with remaining GET budget', (tester) async {
+    final api = _Api();
+    final tracker = PendingPayin(api);
+    addTearDown(tracker.dispose);
+    await tracker.refresh(() async {});
+    tracker.setVisible(false);
+    await tester.pump(const Duration(seconds: 20));
+    expect(api.reads, 0);
+    tracker.setVisible(true);
+    for (var i = 0; i < 13; i++) {
+      await tester.pump(const Duration(seconds: 5));
+    }
+    expect(api.optionsCalls, 1);
+    expect(api.reads, 12);
+    expect(api.starts, 0);
+  });
+
   test('intent survives network loss and gives way to transaction once', () async {
     final api = _Api();
     final tracker = PendingPayin(api);

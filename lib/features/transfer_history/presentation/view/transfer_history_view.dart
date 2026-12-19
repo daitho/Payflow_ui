@@ -44,6 +44,7 @@ class TransferHistoryView extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.watch<TransferHistoryViewModel>();
     final tracker = context.watch<PendingPayin?>();
+    tracker?.setVisible((ModalRoute.of(context)?.isCurrent ?? true));
     final showIntent = tracker?.visible == true && vm.filter.beneficiaryId == null &&
         vm.filter.year == null && (vm.filter.status == null || vm.filter.status == 'PENDING');
     final l10n = AppLocalizations.of(context);

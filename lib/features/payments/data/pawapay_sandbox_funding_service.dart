@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import '../domain/mobile_money_sandbox_funding.dart';
 import '../../transfer/domain/exception/transfer_exception.dart';
 
@@ -32,6 +33,10 @@ class PawaPaySandboxFundingService implements MobileMoneySandboxFunding {
     _progress((await _dio.get<Map<String,dynamic>>('$_path/$paymentId')).data!));
   MobileMoneyFundingProgress _progress(Map<String,dynamic> data) {
     if (data['sandbox'] != true) throw const TransferException(TransferFailure.invalidResponse);
+    if (kDebugMode) {
+      debugPrint('[PAYIN] status=${data['status']} deposit=${data['depositStatus']} '
+          'bank=${data['bankStatus']} linked=${data['transferId'] != null}');
+    }
     return MobileMoneyFundingProgress(paymentIntentId: data['paymentIntentId'] as String,
       status: data['status'] as String, depositId: data['depositId'] as String,
       depositStatus: data['depositStatus'] as String, bankStatus: data['bankStatus'] as String,

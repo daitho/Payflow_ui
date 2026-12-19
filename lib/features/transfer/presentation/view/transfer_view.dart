@@ -244,6 +244,7 @@ class _TransferViewState extends State<TransferView> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<TransferViewModel>();
+    vm.setTrackingVisible(ModalRoute.of(context)?.isCurrent ?? true);
     final l10n = AppLocalizations.of(context);
     if (vm.collectionPending) {
       final payment = vm.mobilePayment!;

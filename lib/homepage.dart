@@ -45,6 +45,9 @@ class _HomePageState extends State<HomePage> {
   // =========================================================
   @override
   Widget build(BuildContext context) {
+    context.read<PendingPayin?>()?.setVisible(
+      _selectedIndex == 0 && (ModalRoute.of(context)?.isCurrent ?? true),
+    );
     final media = MediaQuery.of(context);
     final double bottomSafeArea = media.padding.bottom;
     final double compactInset = (media.size.width - 78) / 2;

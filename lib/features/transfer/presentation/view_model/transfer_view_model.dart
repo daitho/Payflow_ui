@@ -1,6 +1,7 @@
 import '../../../payments/domain/test_funding_service.dart';
 import '../../../payments/domain/mobile_money_sandbox_funding.dart';
 import 'dart:async';
+import '../../../payments/domain/payin_poll.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
@@ -59,8 +60,8 @@ class TransferViewModel extends ChangeNotifier {
     } catch (_) { /* The normal card flow remains available if mobile-money setup is unavailable. */ }
     _notify();
   }
-  Timer? _statusTimer;
-  int _checksLeft = 12;
+  final _statusPoll = PayinPoll();
+  void setTrackingVisible(bool value) => _statusPoll.setVisible(value);
   bool _checkingStatus = false;
   bool get checkingStatus => _checkingStatus;
 
@@ -69,7 +70,7 @@ class TransferViewModel extends ChangeNotifier {
     final current = _mobilePayment;
     if (_disposed || _confirming || _checkingStatus || current == null ||
         !current.pending || _mobileMoneyFunding == null) return;
-    _statusTimer?.cancel();
+    _statusPoll.cancel();
     _checkingStatus = true;
     _error = null;
     _notify();
@@ -98,9 +99,9 @@ class TransferViewModel extends ChangeNotifier {
   }
 
   void _scheduleStatusCheck() {
-    _statusTimer?.cancel();
-    if (!_disposed && _mobilePayment?.pending == true && _checksLeft-- > 0) {
-      _statusTimer = Timer(const Duration(seconds: 5), checkCollection);
+    _statusPoll.cancel();
+    if (!_disposed && _mobilePayment?.pending == true) {
+      _statusPoll.schedule(checkCollection);
     }
   }
 
@@ -117,7 +118,7 @@ class TransferViewModel extends ChangeNotifier {
       if (latest == null || latest.transferId == null) return null;
       return ConfirmedTransfer(id: latest.transferId!, status: latest.bankStatus);
     }
-    _checksLeft = 12;
+    _statusPoll.cancel(reset: true);
     _confirming = true; _error = null; _notify();
     try {
       final currentQuote = await ensureQuote();
@@ -750,7 +751,7 @@ class TransferViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    _statusTimer?.cancel();
+    _statusPoll.cancel();
     _quoteDebounce?.cancel();
     _quoteGeneration++;
     super.dispose();

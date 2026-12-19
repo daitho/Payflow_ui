@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../domain/payin_poll.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/router/app_routes.dart';
@@ -11,8 +12,8 @@ class PendingPayin extends ChangeNotifier {
   final MobileMoneySandboxFunding api;
   MobileMoneyFundingProgress? payment;
   bool checking = false, failed = false, _closed = false;
-  Timer? _timer;
-  int _remaining = 12;
+  final _poll = PayinPoll();
+  void setVisible(bool value) => _poll.setVisible(value);
 
   bool get visible => payment?.pending == true;
 
@@ -22,12 +23,13 @@ class PendingPayin extends ChangeNotifier {
       if (!automatic) _again = reload;
       return;
     }
-    _timer?.cancel();
-    if (!automatic) _remaining = 12;
+    _poll.cancel(reset: !automatic);
     checking = true;
     final previous = payment;
     try {
-      final current = (await api.options()).activePayment;
+      final current = automatic && previous != null
+          ? await api.progress(previous.paymentIntentId)
+          : (await api.options()).activePayment;
       if (_closed) return;
       payment = current;
       failed = false;
@@ -46,8 +48,8 @@ class PendingPayin extends ChangeNotifier {
         _again = null;
         if (next != null) {
           unawaited(refresh(next));
-        } else if (visible && _remaining-- > 0) {
-          _timer = Timer(const Duration(seconds: 5), () => refresh(reload, automatic: true));
+        } else if (visible) {
+          _poll.schedule(() => refresh(reload, automatic: true));
         }
       }
     }
@@ -58,7 +60,7 @@ class PendingPayin extends ChangeNotifier {
   @override
   void dispose() {
     _closed = true;
-    _timer?.cancel();
+    _poll.cancel();
     super.dispose();
   }
 }
