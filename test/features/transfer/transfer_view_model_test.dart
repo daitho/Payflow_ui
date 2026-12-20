@@ -83,7 +83,7 @@ class TransfersFake implements TransferRepository {
   String? confirmedPaymentIntentId;
   String? confirmedCardId;
   num? sentAmount, receivedAmount;
-  TransferFailure? quoteFailure;
+  TransferFailure? quoteFailure, confirmationFailure;
 
   @override
   Future<TransferQuote> createQuote({
@@ -146,6 +146,7 @@ class TransfersFake implements TransferRepository {
     String? cardId,
     required String idempotencyKey, String? duplicateConfirmation,
   }) async {
+    if (confirmationFailure != null) throw TransferException(confirmationFailure!);
     this.idempotencyKey = idempotencyKey;
     confirmedFundingMethod = fundingMethod;
     confirmedPaymentIntentId = paymentIntentId;

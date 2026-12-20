@@ -11,6 +11,7 @@ import 'package:pay_flow_ui/features/payment_cards/domain/service/saved_payment_
 import 'package:pay_flow_ui/features/beneficiaries/domain/service/beneficiary_service.dart';
 import 'package:pay_flow_ui/features/transfer/domain/service/transfer_service.dart';
 import 'package:pay_flow_ui/features/transfer/domain/model/transfer_quote.dart';
+import 'package:pay_flow_ui/features/transfer/domain/exception/transfer_exception.dart';
 import 'package:pay_flow_ui/features/transfer/domain/model/transfer_draft_seed.dart';
 import 'package:pay_flow_ui/features/transfer/presentation/view_model/transfer_view_model.dart';
 import 'transfer_view_model_test.dart' as fixtures;
@@ -19,6 +20,7 @@ class FundingFake implements TestFundingService {
   Completer<void>? initialization;
   String? paymentId = 'stripe-payment-1';
   String? receivedCardId;
+  int payments = 0;
   @override bool enabled = true;
   @override bool supported = true;
   @override bool supportsApplePay = false;
@@ -27,6 +29,7 @@ class FundingFake implements TestFundingService {
   @override Future<SavedPaymentCard?> saveCard() async => null;
   @override Future<String?> pay({required String quoteId, required TransferFundingMethod method,
       String? cardId, required String idempotencyKey, String? duplicateConfirmation,}) async {
+    payments++;
     receivedCardId = cardId;
     return paymentId;
   }
@@ -169,6 +172,27 @@ void main() {
     expect(vm.stripeUnsupported, isTrue);
     expect(vm.canContinue, isFalse);
     expect(await vm.confirm(), isNull);
+    vm.dispose();
+  });
+
+  test('a lost confirmation response retries the transfer without another Stripe payment', () async {
+    final transfers = fixtures.TransfersFake()
+      ..confirmationFailure = TransferFailure.timeout;
+    final funding = FundingFake();
+    final vm = TransferViewModel(
+      transferService: TransferService(transfers),
+      beneficiaryService: BeneficiaryService(fixtures.BeneficiariesFake()),
+      fundingService: funding,
+      seed: const TransferDraftSeed(beneficiaryId: 'beneficiary-1'),
+    );
+    await vm.initialize();
+    expect(await vm.confirm(), isNull);
+    expect(vm.unresolvedSubmission, isTrue);
+    expect(funding.payments, 1);
+    transfers.confirmationFailure = null;
+    expect((await vm.confirm())?.id, 'transfer-1');
+    expect(funding.payments, 1);
+    expect(vm.unresolvedSubmission, isFalse);
     vm.dispose();
   });
 }

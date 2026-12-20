@@ -28,7 +28,9 @@ class TransferViewModel extends ChangeNotifier {
   MobileMoneyFundingProgress? _mobilePayment;
   String? _sourceProvider;
   String? _submittedQuoteId;
-  bool get unresolvedSubmission => _submittedQuoteId != null && _mobilePayment == null;
+  String? _stripePaymentId;
+  bool _submissionConfirmed = false;
+  bool get unresolvedSubmission => _submittedQuoteId != null && _mobilePayment == null && !_submissionConfirmed;
   String? _reviewedQuoteId;
   String? _duplicateConfirmation;
   MobileMoneySandboxFunding? get mobileMoneyFunding => _mobileMoneyFunding;
@@ -63,7 +65,7 @@ class TransferViewModel extends ChangeNotifier {
           }
         }
       }
-      if (!sourceProviders.any((p) => p.provider == _sourceProvider)) {
+      if (!unresolvedSubmission && !sourceProviders.any((p) => p.provider == _sourceProvider)) {
         _sourceProvider = sourceProviders.isEmpty ? null : sourceProviders.first.provider;
       }
       // Source currency is owned profile data returned by the server, never a phone/country selector.
@@ -387,6 +389,7 @@ class TransferViewModel extends ChangeNotifier {
   }
 
   Future<void> refreshCards() async {
+    if (unresolvedSubmission) return;
     final service = _savedCardService;
     if (_disposed || _loadingPaymentOptions) return;
     _loadingPaymentOptions = true;
@@ -432,7 +435,7 @@ class TransferViewModel extends ChangeNotifier {
       final catalog = await _beneficiaries.catalog();
       if (!_disposed) {
         _catalog = catalog;
-        if (_beneficiary != null &&
+        if (!unresolvedSubmission && _beneficiary != null &&
             !payoutOptions.any((option) => option.id == _selectedOperatorId)) {
           final options = payoutOptions;
           _selectedOperatorId = options.isEmpty ? null : options.first.id;
@@ -660,6 +663,7 @@ class TransferViewModel extends ChangeNotifier {
         idempotencyKey: _idempotencyKey ??= _uuid.v4(),
         duplicateConfirmation: _duplicateConfirmation,
       );
+      if (!_disposed) _submissionConfirmed = true;
       return _disposed ? null : result;
     } on TransferException catch (error) {
       if (!_disposed) _error = error.failure;
@@ -693,10 +697,9 @@ class TransferViewModel extends ChangeNotifier {
     try {
       final currentQuote = await _quoteForSubmission();
       if (currentQuote == null || _disposed) return null;
-      String? stripePaymentId;
       _submittedQuoteId = currentQuote.id;
-      if (stripeEnabled) {
-        stripePaymentId = await _fundingService!.pay(
+      if (stripeEnabled && _stripePaymentId == null) {
+        final stripePaymentId = await _fundingService!.pay(
           quoteId: currentQuote.id, method: _fundingMethod,
           cardId: _fundingMethod == TransferFundingMethod.card ? _selectedCardId : null,
           idempotencyKey: _paymentIdempotencyKey ??= _uuid.v4(),
@@ -705,7 +708,9 @@ class TransferViewModel extends ChangeNotifier {
           if (!_disposed) _submittedQuoteId = null; // SDK explicitly cancelled.
           return null;
         }
+        _stripePaymentId = stripePaymentId;
       }
+      final stripePaymentId = _stripePaymentId;
       final result = await _transfers.confirm(
         quoteId: currentQuote.id,
         fundingMethod: _fundingMethod,
@@ -715,11 +720,13 @@ class TransferViewModel extends ChangeNotifier {
         idempotencyKey: stripePaymentId == null ? (_idempotencyKey ??= _uuid.v4()) : 'stripe-$stripePaymentId',
         duplicateConfirmation: _duplicateConfirmation,
       );
+      if (!_disposed) _submissionConfirmed = true;
       return _disposed ? null : result;
     } on TransferException catch (error) {
       if (!_disposed) {
         _error = error.failure;
-        if (error.failure == TransferFailure.duplicateConfirmationRequired) {
+        if (error.failure == TransferFailure.duplicateConfirmationRequired &&
+            _stripePaymentId == null) {
           _submittedQuoteId = null;
           _duplicateConfirmation = null;
         }
@@ -836,6 +843,8 @@ class TransferViewModel extends ChangeNotifier {
     _reviewedQuoteId = null;
     _duplicateConfirmation = null;
     _submittedQuoteId = null;
+    _stripePaymentId = null;
+    _submissionConfirmed = false;
     _quoteGeneration++;
     _quote = null;
     _quotedOperatorId = null;
@@ -849,7 +858,7 @@ class TransferViewModel extends ChangeNotifier {
 
   void _notify() {
     if (_disposed) return;
-    if (!paymentConfigurationLoading && availableFundingMethods.isNotEmpty && !availableFundingMethods.contains(_fundingMethod)) {
+    if (!unresolvedSubmission && !paymentConfigurationLoading && availableFundingMethods.isNotEmpty && !availableFundingMethods.contains(_fundingMethod)) {
       _fundingMethod = availableFundingMethods.first;
       _invalidateQuote();
       _scheduleQuote();
