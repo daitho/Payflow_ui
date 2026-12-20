@@ -30,7 +30,7 @@ class _TransferViewState extends State<TransferView> {
   late final AppLinks _appLinks;
   late final TextEditingController _sentAmount;
   late final TextEditingController _receivedAmount;
-  String? _synchronizedQuoteId;
+  TransferQuote? _synchronizedQuote;
   bool _openingReview = false;
 
   @override
@@ -52,10 +52,14 @@ class _TransferViewState extends State<TransferView> {
 
   void _synchronizeQuotedAmount(TransferViewModel viewModel) {
     final quote = viewModel.quote;
-    if (quote == null || quote.id == _synchronizedQuoteId) return;
-    _synchronizedQuoteId = quote.id;
+    if (identical(quote, _synchronizedQuote)) return;
+    _synchronizedQuote = quote;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || viewModel.quote?.id != quote.id) return;
+      if (!mounted || !identical(viewModel.quote, quote)) return;
+      if (quote == null) {
+        (viewModel.amountInput == TransferAmountInput.sent ? _receivedAmount : _sentAmount).clear();
+        return;
+      }
       if (viewModel.amountInput == TransferAmountInput.sent) {
         _setAmountText(_receivedAmount, quote.receivedAmount);
       } else {
@@ -123,7 +127,7 @@ class _TransferViewState extends State<TransferView> {
           onConfirm: () => _confirmPayment(vm),
           onAbandoned: () {
             vm.abandonDraft();
-            _synchronizedQuoteId = null;
+            _synchronizedQuote = null;
             _sentAmount.text = vm.initialAmountText;
             _receivedAmount.clear();
             Navigator.of(sheetContext).pop();
@@ -410,95 +414,107 @@ class _TransferViewState extends State<TransferView> {
                         const SizedBox(height: 24),
                         _InlineError(message: l10n.transferBeneficiaryUnavailable),
                       ],
-                      const SizedBox(height: 18),
-                      Text(
-                        l10n.transferFundingLabel.toUpperCase(),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                      if (contact != null) ...[
+                        const SizedBox(height: 18),
+                        Text(
+                          l10n.transferFundingLabel.toUpperCase(),
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 9),
-                      if (vm.isBankTransfer) ...[
-                        Text(l10n.bankSandboxNotice, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-                        const SizedBox(height: 12),
-                        if (!vm.mobileMoneyAvailable)
-                          _InlineError(message: l10n.payinNoSource, onRetry: vm.refreshMobileMoney),
-                        DropdownButtonFormField<String>(
-                          key: ValueKey('mobile-source-${vm.sourceProvider}'),
-                          initialValue: vm.sourceProviders.any((p) => p.provider == vm.sourceProvider) ? vm.sourceProvider : null,
-                          isExpanded: true,
-                          decoration: _methodFieldDecoration(context).copyWith(labelText: l10n.payinChooseNetwork),
-                          items: [for (final p in vm.sourceProviders) DropdownMenuItem(value: p.provider,
-                            child: Text('${p.label} · ${p.maskedPhone}', overflow: TextOverflow.ellipsis))],
-                          onChanged: vm.busy || vm.unresolvedSubmission ? null : vm.selectSourceProvider,
+                        const SizedBox(height: 9),
+                        if (vm.isBankTransfer) ...[
+                          Row(children: [
+                            const Icon(Icons.phone_android_rounded, size: 20),
+                            const SizedBox(width: 10),
+                            Text(l10n.fundingMobileMoney),
+                          ]),
+                          const SizedBox(height: 12),
+                          if (vm.sourcesLoading)
+                            const LinearProgressIndicator()
+                          else if (!vm.mobileMoneyAvailable)
+                            _InlineError(
+                              message: vm.sourcesFailed ? l10n.walletLoadFailed : l10n.payinNoSource,
+                              onRetry: vm.refreshMobileMoney,
+                            )
+                          else
+                            DropdownButtonFormField<String>(
+                              key: ValueKey('mobile-source-${vm.sourceProvider}'),
+                              initialValue: vm.sourceProviders.any((p) => p.provider == vm.sourceProvider) ? vm.sourceProvider : null,
+                              isExpanded: true,
+                              decoration: _methodFieldDecoration(context).copyWith(labelText: l10n.payinChooseNetwork),
+                              items: [for (final p in vm.sourceProviders) DropdownMenuItem(value: p.provider,
+                                child: Text('${p.label} · ${p.maskedPhone}', overflow: TextOverflow.ellipsis))],
+                              onChanged: vm.busy || vm.unresolvedSubmission ? null : vm.selectSourceProvider,
+                            ),
+                          const SizedBox(height: 12),
+                        ],
+                        if (vm.mobilePayment != null) _MobileMoneyStatus(viewModel: vm),
+                        if (vm.paymentConfigurationFailed)
+                          _InlineError(message: cardText(context, 'stripeUnavailable'), onRetry: vm.refreshCards),
+                        if (vm.stripeUnsupported)
+                          _InlineError(message: cardText(context, 'stripeUnsupported')),
+                        if (!vm.isBankTransfer && vm.stripeEnabled && !vm.paymentConfigurationLoading &&
+                            !vm.paymentConfigurationFailed && !vm.supportsStripeApplePay)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Text(cardText(context, vm.applePayRequiresIos
+                                ? 'applePayIosOnly' : 'applePayUnavailable'),
+                              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                          ),
+                        if (!vm.isBankTransfer) SizedBox(
+                          key: const ValueKey('transfer-funding-field'),
+                          height: _transferMethodFieldHeight,
+                          child: DropdownButtonFormField<String>(
+                            key: ValueKey('$fundingValue:${fundingValues.join(',')}'),
+                            initialValue: fundingValues.contains(fundingValue) ? fundingValue : null,
+                            hint: vm.paymentConfigurationLoading
+                                ? Text(cardText(context, 'paymentLoading')) : null,
+                            decoration: _methodFieldDecoration(context),
+                            isExpanded: true,
+                            items: [
+                              for (final method in fundingMethods)
+                                if (method != TransferFundingMethod.card)
+                                  DropdownMenuItem(value: method.apiValue,
+                                    child: Row(children: [Icon(_fundingIcon(method), size: 20,
+                                      color: const Color(0xFF24466E)), const SizedBox(width: 10),
+                                      Text(_fundingLabel(l10n, method))])),
+                              for (final card in cards)
+                                DropdownMenuItem(value: 'card:${card.id}',
+                                  child: Row(children: [const Icon(Icons.credit_card_rounded,
+                                    size: 20, color: Color(0xFF24466E)), const SizedBox(width: 10),
+                                    Text(card.displayLabel)])),
+                            ],
+                            onChanged: vm.confirming || vm.collectionPending || vm.unresolvedSubmission || vm.paymentConfigurationLoading ||
+                                vm.stripeUnsupported || vm.paymentConfigurationFailed
+                                ? null : (value) {
+                                    if (value == null) return;
+                                    if (value.startsWith('card:')) {
+                                      vm.selectCard(value.substring(5));
+                                      vm.selectFundingMethod(TransferFundingMethod.card);
+                                    } else {
+                                      vm.selectFundingMethod(TransferFundingMethod.values.firstWhere(
+                                        (method) => method.apiValue == value));
+                                    }
+                                  },
+                          ),
                         ),
-                        const SizedBox(height: 12),
+                        if (!vm.isBankTransfer) Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            onPressed: vm.confirming || vm.unresolvedSubmission ? null : () async {
+                              await context.push(AppRoutes.paymentCards);
+                              if (mounted) await vm.refreshCards();
+                            },
+                            icon: Icon(vm.hasSavedCard ? Icons.credit_card_rounded
+                                : Icons.add_circle_outline_rounded),
+                            label: Text(cardText(context,
+                                vm.hasSavedCard ? 'manage' : 'add')),
+                          ),
+                        ),
                       ],
-                      if (vm.mobilePayment != null) _MobileMoneyStatus(viewModel: vm),
-                      if (vm.paymentConfigurationFailed)
-                        _InlineError(message: cardText(context, 'stripeUnavailable'), onRetry: vm.refreshCards),
-                      if (vm.stripeUnsupported)
-                        _InlineError(message: cardText(context, 'stripeUnsupported')),
-                      if (!vm.isBankTransfer && vm.stripeEnabled && !vm.paymentConfigurationLoading &&
-                          !vm.paymentConfigurationFailed && !vm.supportsStripeApplePay)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Text(cardText(context, vm.applePayRequiresIos
-                              ? 'applePayIosOnly' : 'applePayUnavailable'),
-                            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-                        ),
-                      SizedBox(
-                        key: const ValueKey('transfer-funding-field'),
-                        height: _transferMethodFieldHeight,
-                        child: DropdownButtonFormField<String>(
-                          key: ValueKey('$fundingValue:${fundingValues.join(',')}'),
-                          initialValue: fundingValues.contains(fundingValue) ? fundingValue : null,
-                          hint: vm.paymentConfigurationLoading
-                              ? Text(cardText(context, 'paymentLoading')) : null,
-                          decoration: _methodFieldDecoration(context),
-                          isExpanded: true,
-                          items: [
-                            for (final method in fundingMethods)
-                              if (method != TransferFundingMethod.card)
-                                DropdownMenuItem(value: method.apiValue,
-                                  child: Row(children: [Icon(_fundingIcon(method), size: 20,
-                                    color: const Color(0xFF24466E)), const SizedBox(width: 10),
-                                    Text(_fundingLabel(l10n, method))])),
-                            for (final card in cards)
-                              DropdownMenuItem(value: 'card:${card.id}',
-                                child: Row(children: [const Icon(Icons.credit_card_rounded,
-                                  size: 20, color: Color(0xFF24466E)), const SizedBox(width: 10),
-                                  Text(card.displayLabel)])),
-                          ],
-                          onChanged: vm.confirming || vm.collectionPending || vm.unresolvedSubmission || vm.paymentConfigurationLoading ||
-                              vm.stripeUnsupported || vm.paymentConfigurationFailed
-                              ? null : (value) {
-                                  if (value == null) return;
-                                  if (value.startsWith('card:')) {
-                                    vm.selectCard(value.substring(5));
-                                    vm.selectFundingMethod(TransferFundingMethod.card);
-                                  } else {
-                                    vm.selectFundingMethod(TransferFundingMethod.values.firstWhere(
-                                      (method) => method.apiValue == value));
-                                  }
-                                },
-                        ),
-                      ),
-                      if (!vm.isBankTransfer) Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          onPressed: vm.confirming || vm.unresolvedSubmission ? null : () async {
-                            await context.push(AppRoutes.paymentCards);
-                            if (mounted) await vm.refreshCards();
-                          },
-                          icon: Icon(vm.hasSavedCard ? Icons.credit_card_rounded
-                              : Icons.add_circle_outline_rounded),
-                          label: Text(cardText(context,
-                              vm.hasSavedCard ? 'manage' : 'add')),
-                        ),
-                      ),
                       const SizedBox(height: 24),
                       if (quote != null) ...[
                         _QuoteLine(
@@ -511,7 +527,9 @@ class _TransferViewState extends State<TransferView> {
                           label: l10n.transferFee,
                           value: _money(context, quote.fee, quote.sentCurrency),
                         ),
-                      ] else if (contact == null)
+                      ] else if (contact != null && vm.quoting)
+                        const LinearProgressIndicator()
+                      else if (contact == null)
                         Text(
                           l10n.transferChooseForQuote,
                           textAlign: TextAlign.center,
@@ -523,7 +541,10 @@ class _TransferViewState extends State<TransferView> {
                       if (vm.error != null) ...[
                         const SizedBox(height: 20),
                         _InlineError(
-                          message: _errorText(l10n, vm.error),
+                          message: quote == null && contact != null &&
+                              const {TransferFailure.server, TransferFailure.invalidResponse,
+                                TransferFailure.unexpected}.contains(vm.error)
+                              ? l10n.quoteLoadFailed : _errorText(l10n, vm.error),
                           onRetry: vm.canRequestQuote ? vm.ensureQuote : null,
                         ),
                       ],
@@ -1047,7 +1068,6 @@ class _TransferReviewSheetState extends State<_TransferReviewSheet> {
               ),
               if (contact.isBankAccount) ...[
                 _ReviewLine(label: l10n.bankIbanLabel, value: contact.maskedIban ?? '—'),
-                Text(l10n.bankSandboxNotice, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                 const SizedBox(height: 12),
               ],
               _ReviewLine(
@@ -1366,6 +1386,9 @@ String _money(BuildContext context, num amount, String currency) =>
 
 String _errorText(AppLocalizations l10n, TransferFailure? failure) =>
     switch (failure) {
+      TransferFailure.feeUnavailable => l10n.feeUnavailable,
+      TransferFailure.rateUnavailable => l10n.homeNoRateAvailable,
+      TransferFailure.corridorUnavailable => l10n.transferUnavailableError,
       TransferFailure.invalid => l10n.transferInvalidError,
       TransferFailure.sessionExpired => l10n.contactSessionError,
       TransferFailure.notFound => l10n.transferBeneficiaryUnavailable,

@@ -1040,16 +1040,28 @@ class AppLocalizationsFr extends AppLocalizations {
   String get bankIbanInvalid => 'Saisissez un IBAN européen valide et pris en charge.';
 
   @override
-  String get bankSandboxNotice => 'Mode test : encaissement pawaPay sandbox et versement bancaire simulé. Aucun virement bancaire réel.';
+  String get bankSandboxNotice => 'Versement bancaire simulé.';
 
   @override
-  String get fundingMobileMoney => 'Mobile Money · pawaPay';
+  String get fundingMobileMoney => 'Mobile Money';
 
   @override
   String get payinChooseNetwork => 'Portefeuille à débiter';
 
   @override
-  String get payinNoSource => 'Mobile Money indisponible. Vérifiez le pays, la devise et le numéro vérifié de votre compte.';
+  String get payinNoSource => 'Aucun portefeuille éligible pour ce compte.';
+
+  @override
+  String get walletLoadFailed => 'Impossible de charger les portefeuilles. Réessayez.';
+
+  @override
+  String get feeUnavailable => 'Aucun tarif disponible pour ce montant.';
+
+  @override
+  String get quoteLoadFailed => 'Impossible de calculer le taux et les frais. Réessayez.';
+
+  @override
+  String get pendingLoadFailed => 'Certains paiements en attente peuvent manquer.';
 
   @override
   String get payinPending => 'Validation Mobile Money en attente. Vous pouvez quitter cet écran : le suivi continue.';

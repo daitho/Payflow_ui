@@ -80,6 +80,9 @@ class TransferRepositoryImpl implements TransferRepository {
     } on DioException catch (error) {
       final errorCode = _errorCode(error.response?.data);
       final failure = switch (errorCode) {
+        'FEE_002' || 'FEE_RULE_NOT_AVAILABLE' => TransferFailure.feeUnavailable,
+        'RATE_002' || 'EXCHANGE_RATE_NOT_AVAILABLE' => TransferFailure.rateUnavailable,
+        'COR_001' || 'COR_003' || 'TRANSFER_CORRIDOR_NOT_AVAILABLE' => TransferFailure.corridorUnavailable,
         'DUPLICATE_CONFIRMATION_REQUIRED' => TransferFailure.duplicateConfirmationRequired,
         TransferErrorCodes.beneficiaryNotFound ||
         TransferErrorCodes.destinationNotFound => TransferFailure.notFound,

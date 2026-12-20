@@ -1022,16 +1022,28 @@ class AppLocalizationsHi extends AppLocalizations {
   String get bankIbanInvalid => 'मान्य और समर्थित यूरोपीय IBAN दर्ज करें।';
 
   @override
-  String get bankSandboxNotice => 'परीक्षण मोड: pawaPay सैंडबॉक्स संग्रह और सिम्युलेटेड बैंक भुगतान। कोई वास्तविक बैंक हस्तांतरण नहीं।';
+  String get bankSandboxNotice => 'सिम्युलेटेड बैंक भुगतान।';
 
   @override
-  String get fundingMobileMoney => 'Mobile Money · pawaPay';
+  String get fundingMobileMoney => 'Mobile Money';
 
   @override
   String get payinChooseNetwork => 'डेबिट किया जाने वाला वॉलेट';
 
   @override
-  String get payinNoSource => 'Mobile Money उपलब्ध नहीं है। अपने खाते का देश, मुद्रा और सत्यापित फ़ोन नंबर जाँचें।';
+  String get payinNoSource => 'इस खाते के लिए कोई पात्र वॉलेट नहीं है।';
+
+  @override
+  String get walletLoadFailed => 'वॉलेट लोड नहीं हो सके। फिर कोशिश करें।';
+
+  @override
+  String get feeUnavailable => 'इस राशि के लिए शुल्क उपलब्ध नहीं है।';
+
+  @override
+  String get quoteLoadFailed => 'विनिमय दर और शुल्क की गणना नहीं हो सकी। फिर कोशिश करें।';
+
+  @override
+  String get pendingLoadFailed => 'कुछ लंबित भुगतान दिखाई नहीं दे रहे हैं।';
 
   @override
   String get payinPending => 'Mobile Money अनुमोदन की प्रतीक्षा है। इस स्क्रीन से बाहर जाने पर भी स्थिति जाँची जाती रहेगी।';

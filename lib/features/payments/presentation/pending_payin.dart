@@ -29,28 +29,45 @@ class PendingPayin extends ChangeNotifier {
     final previous = _payments.map((p) => p.paymentIntentId).toSet();
     try {
       final source = api;
-      final current = source is PendingPaymentHistory
-          ? await (source as PendingPaymentHistory).pendingPayments()
-          : (await source.options()).activePayments;
-      // The generic read model covers every funding method. Enrich only
-      // matching mobile-money intents with the masked bank destination.
-      var snapshots = current;
-      if (source is PendingPaymentHistory && current.any((p) => p.mobileMoney)) {
-        try {
-          final mobile = {for (final p in (await api.options()).activePayments)
-            p.paymentIntentId: p};
-          snapshots = current.map((p) => p.mobileMoney
-              ? mobile[p.paymentIntentId] ?? p : p).toList(growable: false);
-        } catch (_) {
-          // A temporary sandbox failure must not hide other known intents.
+      var partial = false;
+      final snapshots = <String, MobileMoneyFundingProgress>{};
+      void merge(Iterable<MobileMoneyFundingProgress> rows) {
+        for (final p in rows) {
+          if (p.pending) {
+            snapshots[p.paymentIntentId] = p;
+          } else {
+            snapshots.remove(p.paymentIntentId);
+          }
         }
       }
+
+      if (source is PendingPaymentHistory) {
+        try {
+          merge(await (source as PendingPaymentHistory).pendingPayments());
+        } catch (_) {
+          partial = true;
+          merge(_payments);
+        }
+        if (_closed) return;
+        // A missing or empty generic list does not prove that there are no
+        // mobile deposits. This reads stored snapshots only, never provider status.
+        try {
+          final mobile = (await source.options()).activePayments;
+          if (partial) snapshots.removeWhere((_, p) => p.mobileMoney);
+          merge(mobile.where((p) => snapshots[p.paymentIntentId]?.mobileMoney != false));
+        } catch (_) {
+          if (partial) rethrow;
+          partial = true;
+          for (final p in _payments.where((p) => p.mobileMoney)) {
+            snapshots.putIfAbsent(p.paymentIntentId, () => p);
+          }
+        }
+      } else {
+        merge((await source.options()).activePayments);
+      }
       if (_closed) return;
-      _payments = List.unmodifiable({
-        for (final p in snapshots)
-          if (p.pending) p.paymentIntentId: p,
-      }.values);
-      failed = false;
+      _payments = List.unmodifiable(snapshots.values);
+      failed = partial;
       final remaining = _payments.map((p) => p.paymentIntentId).toSet();
       if (previous.difference(remaining).isNotEmpty) {
         await reload();

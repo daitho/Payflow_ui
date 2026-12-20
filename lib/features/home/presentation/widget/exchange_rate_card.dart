@@ -167,7 +167,8 @@ class _RateRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final String locale = Localizations.localeOf(context).toLanguageTag();
 
-    final NumberFormat formatter = NumberFormat('#,##0.00', locale);
+    final NumberFormat formatter = NumberFormat(
+      rate.rate > 0 && rate.rate < 0.01 ? '0.00########' : '#,##0.00##', locale);
 
     final String sourceFlag = CountryFlagUtil.forCurrency(
       currencyCode: rate.sourceCurrencyCode,

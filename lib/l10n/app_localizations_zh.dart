@@ -966,16 +966,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get bankIbanInvalid => '请输入有效且受支持的欧洲 IBAN。';
 
   @override
-  String get bankSandboxNotice => '测试模式：pawaPay 沙盒收款与模拟银行付款，不会发起真实银行转账。';
+  String get bankSandboxNotice => '模拟银行转账。';
 
   @override
-  String get fundingMobileMoney => 'Mobile Money · pawaPay';
+  String get fundingMobileMoney => 'Mobile Money';
 
   @override
   String get payinChooseNetwork => '扣款钱包';
 
   @override
-  String get payinNoSource => 'Mobile Money 暂不可用。请检查账户国家、币种及已验证手机号。';
+  String get payinNoSource => '此账户没有符合条件的钱包。';
+
+  @override
+  String get walletLoadFailed => '无法加载钱包，请重试。';
+
+  @override
+  String get feeUnavailable => '此金额没有适用的费率。';
+
+  @override
+  String get quoteLoadFailed => '无法计算汇率和费用，请重试。';
+
+  @override
+  String get pendingLoadFailed => '部分待处理付款可能未显示。';
 
   @override
   String get payinPending => '正在等待 Mobile Money 授权。离开此页面后仍会继续跟踪。';

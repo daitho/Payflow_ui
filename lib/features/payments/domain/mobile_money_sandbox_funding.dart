@@ -35,6 +35,10 @@ class MobileMoneyFundingOptions {
       : _activePayments = activePayments;
 }
 
+abstract interface class DraftFundingSources {
+  Future<MobileMoneyFundingOptions> fundingSources();
+}
+
 abstract class MobileMoneySandboxFunding {
   Future<MobileMoneyFundingOptions> options();
   Future<MobileMoneyFundingProgress> start({required String quoteId,

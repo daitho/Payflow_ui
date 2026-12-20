@@ -43,6 +43,7 @@ class _Api implements MobileMoneySandboxFunding {
 }
 
 class _HistoryApi extends _Api implements PendingPaymentHistory, PayinCancellationRequests {
+  bool historyOffline = false, historyEmpty = false;
   final cardPayment = payment('PENDING', paymentMethod: 'CARD');
   int historyReads = 0, detailReads = 0, cancellations = 0;
   bool? cancellationMobileMoney;
@@ -50,7 +51,8 @@ class _HistoryApi extends _Api implements PendingPaymentHistory, PayinCancellati
   @override
   Future<List<MobileMoneyFundingProgress>> pendingPayments() async {
     historyReads++;
-    return [cardPayment];
+    if (historyOffline) throw StateError('unreachable');
+    return historyEmpty ? [] : [cardPayment];
   }
 
   @override
@@ -69,6 +71,35 @@ class _HistoryApi extends _Api implements PendingPaymentHistory, PayinCancellati
 }
 
 void main() {
+  test('mobile snapshots survive an empty or failed generic list without polling', () async {
+    final api = _HistoryApi()..historyEmpty = true;
+    final tracker = PendingPayin(api);
+    addTearDown(tracker.dispose);
+    await tracker.refresh(() async {});
+    expect(tracker.payments.single, api.active);
+    expect(tracker.failed, isFalse);
+    api.historyOffline = true;
+    await tracker.refresh(() async {});
+    expect(tracker.payments.single, api.active);
+    expect(tracker.failed, isTrue);
+    api.offline = true;
+    await tracker.refresh(() async {});
+    expect(tracker.payments.single, api.active);
+    expect(api.starts, 0);
+    expect(api.reads, 0);
+  });
+
+  test('card and mobile snapshots are merged once by intent', () async {
+    final api = _HistoryApi()..active = payment('PENDING', id: 'momo');
+    final tracker = PendingPayin(api);
+    addTearDown(tracker.dispose);
+    await tracker.refresh(() async {});
+    expect(tracker.payments.map((p) => p.paymentIntentId), ['intent', 'momo']);
+    api.active = payment('PENDING');
+    await tracker.refresh(() async {});
+    expect(tracker.payments.single, api.cardPayment);
+  });
+
   test('generic history uses the optional read interface', () async {
     final api = _HistoryApi();
     final tracker = PendingPayin(api);
@@ -76,7 +107,7 @@ void main() {
     await tracker.refresh(() async {});
     expect(tracker.payments, [api.cardPayment]);
     expect(api.historyReads, 1);
-    expect(api.optionsCalls, 0);
+    expect(api.optionsCalls, 1);
     expect(api.starts, 0);
   });
 

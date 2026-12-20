@@ -1,4 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:pay_flow_ui/l10n/app_localizations.dart';
+import 'package:pay_flow_ui/features/transfer/presentation/view/transfer_view.dart';
 import 'package:pay_flow_ui/features/beneficiaries/domain/model/beneficiary_contact.dart';
 import 'package:pay_flow_ui/features/beneficiaries/domain/model/iban.dart';
 import 'package:pay_flow_ui/features/beneficiaries/domain/service/beneficiary_service.dart';
@@ -30,7 +34,72 @@ class MobileFunding implements MobileMoneySandboxFunding {
   }
   @override Future<MobileMoneyFundingProgress> progress(String id) async => throw StateError('Not needed after server confirmation');
 }
+class _DraftOnly extends MobileFunding implements DraftFundingSources {
+  @override
+  Future<MobileMoneyFundingOptions> fundingSources() => super.options();
+
+  @override
+  Future<MobileMoneyFundingOptions> options() => throw StateError('History unavailable');
+}
+
+class _BankQuotes extends fixtures.TransfersFake {
+  @override
+  Future<TransferQuote> createQuote({
+    required String beneficiaryId, required String destinationId,
+    num? sentAmount, num? receivedAmount, required String sentCurrency,
+  }) async {
+    this.sentAmount = sentAmount;
+    this.receivedAmount = receivedAmount;
+    final principal = sentAmount ?? 65596;
+    return TransferQuote(
+      id: 'same-id', beneficiaryId: beneficiaryId, destinationId: destinationId,
+      sentAmount: principal, sentCurrency: sentCurrency, customerRate: 0.0015244902,
+      receivedCurrency: 'EUR', receivedAmount: receivedAmount ?? 381.12,
+      fee: 0, totalDebited: principal, status: 'ACTIVE',
+      expiresAt: DateTime.now().add(const Duration(minutes: 5)),
+    );
+  }
+}
+
 void main() {
+  testWidgets('CM to FR hides funding until selection and updates both fields from quotes', (tester) async {
+    final mobile = _DraftOnly();
+    final quotes = _BankQuotes();
+    final vm = TransferViewModel(transferService: TransferService(quotes),
+      beneficiaryService: BeneficiaryService(BankContacts()), mobileMoneyFunding: mobile,
+      seed: const TransferDraftSeed(sentCurrency: 'XAF'));
+    addTearDown(vm.dispose);
+    await vm.initialize();
+    await tester.pumpWidget(ChangeNotifierProvider.value(value: vm, child: MaterialApp(
+      locale: const Locale('fr'), localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales, home: const TransferView(),
+    )));
+    expect(find.byKey(const ValueKey('transfer-funding-field')), findsNothing);
+    expect(find.text('Mobile Money'), findsNothing);
+    expect(find.text('Ajouter une carte'), findsNothing);
+    vm.selectBeneficiary(bankContact);
+    await tester.pump();
+    expect(find.text('Mobile Money'), findsOneWidget);
+    expect(find.textContaining('pawaPay'), findsNothing);
+    expect(vm.mobileMoneyAvailable, isTrue);
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.first, '250000');
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(quotes.sentAmount, 250000);
+    expect(quotes.receivedAmount, isNull);
+    expect(tester.widget<TextField>(fields.at(1)).controller!.text, '381.12');
+    expect(find.textContaining('Taux de change'), findsOneWidget);
+    expect(find.textContaining('Frais :'), findsOneWidget);
+    await tester.enterText(fields.at(1), '100,00');
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(quotes.sentAmount, isNull);
+    expect(quotes.receivedAmount, 100);
+    expect(tester.widget<TextField>(fields.first).controller!.text, '65596');
+    expect(mobile.starts, 0);
+  });
+
   test('IBAN normalization and invalid or unsupported account checks',(){
     expect(isSupportedIban('fr14 2004 1010 0505 0001 3m02 606'),isTrue);
     expect(isSupportedIban('FR0020041010050500013M02606'),isFalse);

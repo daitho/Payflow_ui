@@ -92,13 +92,21 @@ class TransferHistoryView extends StatelessWidget {
                 child: CustomScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
+                    if (tracker != null && tracker.failed)
+                      SliverToBoxAdapter(child: ListTile(
+                        title: Text(l10n.pendingLoadFailed),
+                        trailing: IconButton(
+                          tooltip: l10n.retry, icon: const Icon(Icons.refresh),
+                          onPressed: () => tracker.refresh(vm.refresh),
+                        ),
+                      )),
                     for (final payment in pending)
                       SliverToBoxAdapter(child: Padding(
                         padding: const EdgeInsets.all(12),
                         child: PendingPayinCard(tracker!, vm.refresh,
                           key: ValueKey(payment.paymentIntentId), payment: payment),
                       )),
-                    if (!showIntent && !vm.isLoading && vm.error == null && vm.items.isEmpty)
+                    if (!showIntent && tracker?.failed != true && tracker?.checking != true && !vm.isLoading && vm.error == null && vm.items.isEmpty)
                       SliverFillRemaining(
                         hasScrollBody: false,
                         child: Center(

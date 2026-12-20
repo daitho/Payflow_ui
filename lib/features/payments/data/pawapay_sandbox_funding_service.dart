@@ -3,13 +3,19 @@ import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import '../domain/mobile_money_sandbox_funding.dart';
 import '../../transfer/domain/exception/transfer_exception.dart';
 
-class PawaPaySandboxFundingService implements MobileMoneySandboxFunding, PayinCancellationRequests, PendingPaymentHistory {
+class PawaPaySandboxFundingService implements MobileMoneySandboxFunding, DraftFundingSources, PayinCancellationRequests, PendingPaymentHistory {
   final Dio _dio;
   const PawaPaySandboxFundingService(this._dio);
   static const _path = '/api/v1/payments/pawapay-sandbox';
   @override
-  Future<MobileMoneyFundingOptions> options() => _guard(() async {
-    final data = (await _dio.get<Map<String, dynamic>>('$_path/options')).data!;
+  Future<MobileMoneyFundingOptions> options() => _options(includePending: true);
+
+  @override
+  Future<MobileMoneyFundingOptions> fundingSources() => _options(includePending: false);
+
+  Future<MobileMoneyFundingOptions> _options({required bool includePending}) => _guard(() async {
+    final data = (await _dio.get<Map<String, dynamic>>('$_path/options',
+      queryParameters: includePending ? null : const {'includePending': false})).data!;
     return MobileMoneyFundingOptions(enabled: data['enabled'] == true,
       sourceCurrency: data['sourceCurrency'] as String?,
       activePayments: (data['activePayments'] as List?)?.map((raw) =>

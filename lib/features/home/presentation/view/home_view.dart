@@ -225,8 +225,18 @@ class _HomeViewState extends State<HomeView> {
             // =================================================
             RecentTransactionsSection(
               transactions: home.recentTransactions,
-              pending: tracker != null && tracker.visible
+              pending: tracker != null && (tracker.visible || tracker.failed || tracker.checking)
                   ? Column(children: [
+                      if (tracker.checking) const LinearProgressIndicator(),
+                      if (tracker.failed)
+                        ListTile(
+                          title: Text(AppLocalizations.of(context).pendingLoadFailed),
+                          trailing: IconButton(
+                            tooltip: AppLocalizations.of(context).retry,
+                            icon: const Icon(Icons.refresh),
+                            onPressed: () => tracker.refresh(viewModel.load),
+                          ),
+                        ),
                       for (final payment in tracker.payments)
                         PendingPayinCard(tracker, viewModel.load,
                           key: ValueKey(payment.paymentIntentId), payment: payment),

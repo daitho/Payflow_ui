@@ -1026,16 +1026,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bankIbanInvalid => 'Enter a valid supported European IBAN.';
 
   @override
-  String get bankSandboxNotice => 'Test mode: pawaPay sandbox collection and simulated bank payout. No real bank transfer.';
+  String get bankSandboxNotice => 'Simulated bank payout.';
 
   @override
-  String get fundingMobileMoney => 'Mobile Money · pawaPay';
+  String get fundingMobileMoney => 'Mobile Money';
 
   @override
   String get payinChooseNetwork => 'Wallet to debit';
 
   @override
-  String get payinNoSource => 'Mobile Money is unavailable. Check your account country, currency and verified phone number.';
+  String get payinNoSource => 'No eligible wallet for this account.';
+
+  @override
+  String get walletLoadFailed => 'Could not load wallets. Try again.';
+
+  @override
+  String get feeUnavailable => 'No fee schedule covers this amount.';
+
+  @override
+  String get quoteLoadFailed => 'Could not calculate the rate and fees. Try again.';
+
+  @override
+  String get pendingLoadFailed => 'Some pending payments may be missing.';
 
   @override
   String get payinPending => 'Waiting for Mobile Money approval. You may leave this screen; tracking will continue.';

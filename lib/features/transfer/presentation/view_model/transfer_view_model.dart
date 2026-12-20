@@ -43,15 +43,27 @@ class TransferViewModel extends ChangeNotifier {
     for (final p in sourceProviders) { if(p.provider == _sourceProvider) return '${p.label} · ${p.maskedPhone}'; }
     return null;
   }
-  bool get mobileMoneyAvailable => _mobileOptions?.enabled == true && sourceProviders.isNotEmpty;
+  bool _sourcesLoading = false;
+  bool get sourcesLoading => _sourcesLoading;
+  bool _sourcesFailed = false;
+  bool get sourcesFailed => _sourcesFailed;
+  bool get mobileMoneyAvailable => !_sourcesLoading && !_sourcesFailed &&
+      _mobileOptions?.enabled == true &&
+      sourceProviders.any((p) => p.provider == _sourceProvider && p.currency == _sentCurrency);
   void selectSourceProvider(String? value) {
     if (_confirming || collectionPending || unresolvedSubmission || !sourceProviders.any((p) => p.provider == value)) return;
     _sourceProvider = value; _notify();
   }
   Future<void> refreshMobileMoney() async {
-    if (_disposed) return;
+    if (_disposed || _sourcesLoading) return;
+    _sourcesLoading = true;
+    _sourcesFailed = false;
+    _notify();
     try {
-      final options = await _mobileMoneyFunding?.options();
+      final api = _mobileMoneyFunding;
+      final options = _submittedQuoteId == null && api is DraftFundingSources
+          ? await (api as DraftFundingSources).fundingSources()
+          : await api?.options();
       if (_disposed) return;
       _mobileOptions = options;
       // A fresh form never adopts a different transfer's pending payment.
@@ -71,10 +83,16 @@ class TransferViewModel extends ChangeNotifier {
       // Source currency is owned profile data returned by the server, never a phone/country selector.
       final currency = options?.sourceCurrency;
       if (currency != null && currency != _sentCurrency && _submittedQuoteId == null) {
-        _sentCurrency = currency; _invalidateQuote();
+        _sentCurrency = currency;
+        _invalidateQuote();
+        _scheduleQuote();
       }
-    } catch (_) { /* The normal card flow remains available if mobile-money setup is unavailable. */ }
-    _notify();
+    } catch (_) {
+      if (!_disposed) _sourcesFailed = true;
+    } finally {
+      _sourcesLoading = false;
+      if (!_disposed) _notify();
+    }
   }
   // Payment verification is user-initiated; never start polling on visibility.
   void setTrackingVisible(bool value) {}
@@ -201,7 +219,8 @@ class TransferViewModel extends ChangeNotifier {
        _fundingService = fundingService,
        _mobileMoneyFunding = mobileMoneyFunding,
        _uuid = uuid,
-       _sentAmount = seed.sentAmount ?? 10,
+       _sentAmount = seed.sentAmount ??
+           (const {'XAF', 'XOF'}.contains(seed.sentCurrency?.toUpperCase()) ? 0 : 10),
        _sentCurrency = (seed.sentCurrency ?? 'EUR').toUpperCase();
 
   BeneficiaryContact? _beneficiary;
@@ -327,6 +346,9 @@ class TransferViewModel extends ChangeNotifier {
   bool get canRequestQuote =>
       _beneficiary != null && hasUsableDestination && _activeAmount > 0 && !busy;
   bool get hasBlockingDestinationError =>
+      _error == TransferFailure.feeUnavailable ||
+      _error == TransferFailure.rateUnavailable ||
+      _error == TransferFailure.corridorUnavailable ||
       _error == TransferFailure.notFound ||
       _error == TransferFailure.payoutUnavailable ||
       (_error == TransferFailure.providerUnavailable && _quote?.isUsable != true);
@@ -340,10 +362,11 @@ class TransferViewModel extends ChangeNotifier {
       !busy &&
       !stripeUnsupported &&
       !paymentConfigurationFailed &&
-      (!isBankTransfer || mobileMoneyAvailable) &&
+      (!isBankTransfer || (mobileMoneyAvailable && _quote != null)) &&
       !hasBlockingAmountError && !hasBlockingDestinationError;
 
   String get initialAmountText {
+    if (_sentAmount == 0) return '';
     final value = _sentAmount.toDouble();
     return value == value.roundToDouble()
         ? value.toStringAsFixed(2)
@@ -452,7 +475,10 @@ class TransferViewModel extends ChangeNotifier {
   void selectBeneficiary(BeneficiaryContact contact) {
     if (_disposed || _confirming || collectionPending || unresolvedSubmission) return;
     _beneficiary = contact;
-    if (contact.isBankAccount) _fundingMethod = TransferFundingMethod.mobileMoney;
+    if (contact.isBankAccount) {
+      _fundingMethod = TransferFundingMethod.mobileMoney;
+      if (!mobileMoneyAvailable) unawaited(refreshMobileMoney());
+    }
     _selectedOperatorId = contact.operatorId;
     _invalidateQuote();
     _scheduleQuote();

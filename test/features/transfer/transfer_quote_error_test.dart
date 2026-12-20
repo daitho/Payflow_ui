@@ -35,6 +35,11 @@ void main() {
       sentAmount: 10, sentCurrency: 'EUR'),
       throwsA(isA<TransferException>().having((e) => e.failure, 'failure', failure)));
   }
+  test('quote configuration failures remain distinct', () async {
+    await expectFailure(404, 'RATE_002', TransferFailure.rateUnavailable);
+    await expectFailure(404, 'FEE_002', TransferFailure.feeUnavailable);
+    await expectFailure(409, 'COR_003', TransferFailure.corridorUnavailable);
+  });
   test('a payout catalogue error never declares the beneficiary missing', () async {
     for (final code in ['PAYMENT_OPERATOR_NOT_AVAILABLE', 'PAYMENT_OPERATOR_NOT_FOUND', 'COUNTRY_OPERATOR_NOT_FOUND']) {
       await expectFailure(404, code, TransferFailure.payoutUnavailable);

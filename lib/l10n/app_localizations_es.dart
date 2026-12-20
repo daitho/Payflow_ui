@@ -1039,16 +1039,28 @@ class AppLocalizationsEs extends AppLocalizations {
   String get bankIbanInvalid => 'Introduce un IBAN europeo válido y compatible.';
 
   @override
-  String get bankSandboxNotice => 'Modo de prueba: cobro en pawaPay sandbox y envío bancario simulado. Sin transferencia bancaria real.';
+  String get bankSandboxNotice => 'Abono bancario simulado.';
 
   @override
-  String get fundingMobileMoney => 'Mobile Money · pawaPay';
+  String get fundingMobileMoney => 'Mobile Money';
 
   @override
   String get payinChooseNetwork => 'Monedero a debitar';
 
   @override
-  String get payinNoSource => 'Mobile Money no está disponible. Revisa el país, la moneda y el teléfono verificado de tu cuenta.';
+  String get payinNoSource => 'No hay billeteras aptas para esta cuenta.';
+
+  @override
+  String get walletLoadFailed => 'No se pudieron cargar las billeteras. Inténtalo de nuevo.';
+
+  @override
+  String get feeUnavailable => 'No hay tarifa disponible para este importe.';
+
+  @override
+  String get quoteLoadFailed => 'No se pudieron calcular el tipo de cambio y las comisiones. Inténtalo de nuevo.';
+
+  @override
+  String get pendingLoadFailed => 'Es posible que falten pagos pendientes.';
 
   @override
   String get payinPending => 'Esperando autorización de Mobile Money. Puedes salir de esta pantalla; el seguimiento continuará.';

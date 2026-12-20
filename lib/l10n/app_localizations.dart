@@ -1984,6 +1984,14 @@ abstract class AppLocalizations {
 
   String get payinNoSource;
 
+  String get walletLoadFailed;
+
+  String get feeUnavailable;
+
+  String get quoteLoadFailed;
+
+  String get pendingLoadFailed;
+
   String get payinPending;
 
   String get payinCheckStatus;
