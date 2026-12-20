@@ -46,3 +46,4 @@ app.*.map.json
 /android/.gradle/
 /android/wrapper/dists/
 /android/caches/
+lib/l10n/app_localizations*.dart
