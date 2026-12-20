@@ -7,7 +7,7 @@ import '../../domain/repository/transfer_history_repository.dart';
 import '../mapper/transfer_history_mapper.dart';
 import '../service_api/transfer_history_api_service.dart';
 
-class TransferHistoryRepositoryImpl implements TransferHistoryRepository {
+class TransferHistoryRepositoryImpl implements TransferHistoryRepository, TransferCancellationRequests {
   final TransferHistoryApiService _api;
   TransferHistoryRepositoryImpl({required TransferHistoryApiService apiService})
     : _api = apiService;
@@ -52,6 +52,14 @@ class TransferHistoryRepositoryImpl implements TransferHistoryRepository {
           locale: locale,
         ),
       );
+
+  @override
+  Future<bool> cancellationRequested(String transferId) =>
+      _guard(() => (_api as TransferCancellationApi).cancellationRequested(transferId));
+
+  @override
+  Future<void> requestCancellation(String transferId) =>
+      _guard(() => (_api as TransferCancellationApi).requestCancellation(transferId));
 
   Future<T> _guard<T>(Future<T> Function() action) async {
     try {

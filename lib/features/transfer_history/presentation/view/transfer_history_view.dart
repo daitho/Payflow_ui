@@ -45,8 +45,11 @@ class TransferHistoryView extends StatelessWidget {
     final vm = context.watch<TransferHistoryViewModel>();
     final tracker = context.watch<PendingPayin?>();
     tracker?.setVisible((ModalRoute.of(context)?.isCurrent ?? true));
-    final showIntent = tracker?.visible == true && vm.filter.beneficiaryId == null &&
-        vm.filter.year == null && (vm.filter.status == null || vm.filter.status == 'PENDING');
+    final pending = (tracker?.payments ?? []).where((p) =>
+        (vm.filter.beneficiaryId == null || vm.filter.beneficiaryId == p.beneficiaryId) &&
+        (vm.filter.year == null || vm.filter.year == p.createdAt?.toLocal().year) &&
+        (vm.filter.status == null || vm.filter.status == 'PENDING')).toList();
+    final showIntent = pending.isNotEmpty;
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.transferHistoryTitle), centerTitle: true),
@@ -89,10 +92,11 @@ class TransferHistoryView extends StatelessWidget {
                 child: CustomScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
-                    if (showIntent)
+                    for (final payment in pending)
                       SliverToBoxAdapter(child: Padding(
                         padding: const EdgeInsets.all(12),
-                        child: PendingPayinCard(tracker!, vm.refresh),
+                        child: PendingPayinCard(tracker!, vm.refresh,
+                          key: ValueKey(payment.paymentIntentId), payment: payment),
                       )),
                     if (!showIntent && !vm.isLoading && vm.error == null && vm.items.isEmpty)
                       SliverFillRemaining(

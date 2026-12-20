@@ -11,6 +11,10 @@ class TransferRepositoryImpl implements TransferRepository {
   const TransferRepositoryImpl(this._api);
 
   @override
+  Future<DuplicateTransferCheck> checkDuplicate(String quoteId) =>
+      _guard(() => _api.checkDuplicate(quoteId));
+
+  @override
   Future<TransferQuote> createQuote({
     required String beneficiaryId,
     required String destinationId,
@@ -31,10 +35,12 @@ class TransferRepositoryImpl implements TransferRepository {
   Future<PaypalPaymentIntent> createPaypalPayment({
     required String quoteId,
     required String idempotencyKey,
+    String? duplicateConfirmation,
   }) => _guard(
     () async => (await _api.createPaypalPayment(
       quoteId: quoteId,
       idempotencyKey: idempotencyKey,
+      duplicateConfirmation: duplicateConfirmation,
     )).toDomain(),
   );
 
@@ -56,6 +62,7 @@ class TransferRepositoryImpl implements TransferRepository {
     String? paymentIntentId,
     String? cardId,
     required String idempotencyKey,
+    String? duplicateConfirmation,
   }) => _guard(
     () async => (await _api.confirm(
       quoteId: quoteId,
@@ -63,6 +70,7 @@ class TransferRepositoryImpl implements TransferRepository {
       paymentIntentId: paymentIntentId,
       cardId: cardId,
       idempotencyKey: idempotencyKey,
+      duplicateConfirmation: duplicateConfirmation,
     )).toDomain(),
   );
 
@@ -72,6 +80,7 @@ class TransferRepositoryImpl implements TransferRepository {
     } on DioException catch (error) {
       final errorCode = _errorCode(error.response?.data);
       final failure = switch (errorCode) {
+        'DUPLICATE_CONFIRMATION_REQUIRED' => TransferFailure.duplicateConfirmationRequired,
         TransferErrorCodes.beneficiaryNotFound ||
         TransferErrorCodes.destinationNotFound => TransferFailure.notFound,
         TransferErrorCodes.paymentOperatorUnavailable ||

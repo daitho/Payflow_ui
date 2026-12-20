@@ -1063,4 +1063,35 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get payinRefundPending => 'Remboursement en attente de confirmation.';
 
+
+  @override
+  String get duplicateTitle => "Attention";
+
+  @override
+  String get duplicatePending => "Un transfert identique est en attente ou en cours. Êtes-vous sûr de vouloir en envoyer un autre ?";
+
+  @override
+  String get duplicateCompleted => "Vous avez effectué le même transfert au cours des dernières 24 heures. Êtes-vous sûr de vouloir en envoyer un autre ?";
+
+  @override
+  String get duplicateProceed => "Oui, transférer";
+
+  @override
+  String get duplicateDecline => "Non, abandonner le brouillon";
+
+  @override
+  String get duplicateRetry => "Un transfert identique a été détecté. Veuillez confirmer après avoir relu l’alerte.";
+
+  @override
+  String get cancellationRequest => "Demander l’annulation";
+
+  @override
+  String get cancellationConfirm => "Envoyer une demande d’annulation au gestionnaire ? L’annulation n’est pas garantie ; le transfert peut continuer pendant l’examen de la demande.";
+
+  @override
+  String get cancellationRequested => "Demande d’annulation enregistrée. Le gestionnaire va l’examiner ; ce transfert n’est pas annulé.";
+
+  @override
+  String get cancellationUnavailable => "Impossible de demander l’annulation. Actualisez le statut du transfert et réessayez.";
+
 }

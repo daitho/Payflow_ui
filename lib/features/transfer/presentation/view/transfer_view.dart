@@ -31,6 +31,7 @@ class _TransferViewState extends State<TransferView> {
   late final TextEditingController _sentAmount;
   late final TextEditingController _receivedAmount;
   String? _synchronizedQuoteId;
+  bool _openingReview = false;
 
   @override
   void initState() {
@@ -96,33 +97,50 @@ class _TransferViewState extends State<TransferView> {
   }
 
   Future<void> _continue(TransferViewModel vm) async {
-    FocusScope.of(context).unfocus();
-    final quote = await vm.ensureQuote();
-    if (!mounted) return;
-    if (quote == null) {
-      _showError(vm.error);
-      return;
-    }
-    final confirmedTransferId = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetContext) => _TransferReviewSheet(
-        viewModel: vm,
-        onConfirm: () => _confirmPayment(vm),
-        onConfirmed: (transferId) {
-          if (sheetContext.mounted) {
-            Navigator.of(sheetContext).pop(transferId);
-          }
-        },
-      ),
-    );
-    if (mounted && confirmedTransferId != null) {
-      context.pop(confirmedTransferId);
+    if (_openingReview) return;
+    _openingReview = true;
+    try {
+      FocusScope.of(context).unfocus();
+      final quote = await vm.ensureQuote();
+      if (!mounted) return;
+      if (quote == null) {
+        _showError(vm.error);
+        return;
+      }
+      final confirmedTransferId = await showModalBottomSheet<String>(
+        context: context,
+        isScrollControlled: true,
+        isDismissible: false,
+        enableDrag: false,
+        useSafeArea: true,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        builder: (sheetContext) => _TransferReviewSheet(
+          viewModel: vm,
+          reviewedQuoteId: quote.id,
+          onConfirm: () => _confirmPayment(vm),
+          onAbandoned: () {
+            vm.abandonDraft();
+            _synchronizedQuoteId = null;
+            _sentAmount.text = vm.initialAmountText;
+            _receivedAmount.clear();
+            Navigator.of(sheetContext).pop();
+          },
+          onSubmitted: () => Navigator.of(sheetContext).pop(),
+          onConfirmed: (transferId) {
+            if (sheetContext.mounted) {
+              Navigator.of(sheetContext).pop(transferId);
+            }
+          },
+        ),
+      );
+      if (mounted && confirmedTransferId != null) {
+        context.pop(confirmedTransferId);
+      }
+    } finally {
+      _openingReview = false;
     }
   }
 
@@ -140,6 +158,7 @@ class _TransferViewState extends State<TransferView> {
       return null;
     }
 
+    if (payment.completed) return viewModel.capturePaypalAndConfirm();
     final approvalUrl = Uri.tryParse(payment.approvalUrl ?? '');
     if (approvalUrl == null || !payment.requiresPayerAction) {
       _showPaypalLaunchError();
@@ -246,38 +265,11 @@ class _TransferViewState extends State<TransferView> {
     final vm = context.watch<TransferViewModel>();
     vm.setTrackingVisible(ModalRoute.of(context)?.isCurrent ?? true);
     final l10n = AppLocalizations.of(context);
-    if (vm.collectionPending) {
-      final payment = vm.mobilePayment!;
-      final id = payment.transferId;
-      return Scaffold(
-        appBar: AppBar(title: Text(l10n.transferDetailTitle)),
-        body: SafeArea(child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            const Icon(Icons.account_balance_rounded, size: 44),
-            const SizedBox(height: 16),
-            Text('Mobile Money', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 8),
-            Text(payment.maskedIban, textDirection: TextDirection.ltr),
-            const SizedBox(height: 12),
-            Text(payinMessage(l10n, payment)),
-            const SizedBox(height: 12),
-            Text(l10n.bankSandboxNotice, style: Theme.of(context).textTheme.bodySmall),
-            if (vm.error != null) Text(_errorText(l10n, vm.error)),
-            const SizedBox(height: 24),
-            if (vm.confirming || vm.checkingStatus)
-              const LinearProgressIndicator()
-            else if (id != null)
-              FilledButton(onPressed: () => context.pop(id), child: Text(l10n.transferDetailTitle))
-            else
-              FilledButton.icon(onPressed: vm.checkCollection,
-                icon: const Icon(Icons.refresh), label: Text(l10n.payinCheckStatus)),
-            TextButton(
-              onPressed: () => context.push(AppRoutes.transactionHistory),
-              child: Text(l10n.transferHistoryTitle),
-            ),
-          ],
-        )),
+    if (vm.collectionPending && vm.mobileMoneyFunding != null) {
+      return PendingPayinDetail(
+        api: vm.mobileMoneyFunding!,
+        payment: vm.mobilePayment!,
+        onLinked: (id) => context.pop(id),
       );
     }
     final contact = vm.beneficiary;
@@ -339,7 +331,7 @@ class _TransferViewState extends State<TransferView> {
                       _BeneficiaryCard(
                         contact: contact,
                         loading: vm.initializing,
-                        onTap: vm.confirming || vm.collectionPending
+                        onTap: vm.confirming || vm.collectionPending || vm.unresolvedSubmission
                             ? null
                             : () => _chooseBeneficiary(vm),
                       ),
@@ -352,7 +344,7 @@ class _TransferViewState extends State<TransferView> {
                               label: l10n.transferYouSend,
                               controller: _sentAmount,
                               currency: _displayCurrency(vm.sentCurrency),
-                              enabled: !vm.confirming && !vm.collectionPending,
+                              enabled: !vm.confirming && !vm.collectionPending && !vm.unresolvedSubmission,
                               loading:
                                   vm.quoting &&
                                   vm.amountInput == TransferAmountInput.received,
@@ -369,7 +361,7 @@ class _TransferViewState extends State<TransferView> {
                                     contact?.currencyCode ??
                                     '',
                               ),
-                              enabled: !vm.confirming && !vm.collectionPending && contact != null,
+                              enabled: !vm.confirming && !vm.collectionPending && !vm.unresolvedSubmission && contact != null,
                               loading:
                                   vm.quoting &&
                                   vm.amountInput == TransferAmountInput.sent,
@@ -388,7 +380,7 @@ class _TransferViewState extends State<TransferView> {
                             vm.amountInput == TransferAmountInput.sent
                             ? vm.sentAmount
                             : null,
-                        enabled: !vm.confirming && !vm.collectionPending,
+                        enabled: !vm.confirming && !vm.collectionPending && !vm.unresolvedSubmission,
                         onSelected: (amount) =>
                             _selectSuggestedAmount(vm, amount),
                       ),
@@ -408,7 +400,7 @@ class _TransferViewState extends State<TransferView> {
                             key: ValueKey('transfer-payout-${option.id}'),
                             name: option.name,
                             selected: option.id == vm.selectedPayoutOperatorId,
-                            enabled: !vm.confirming && !vm.collectionPending,
+                            enabled: !vm.confirming && !vm.collectionPending && !vm.unresolvedSubmission,
                             onTap: () => vm.selectPayoutOperator(option.id),
                           ),
                           const SizedBox(height: 8),
@@ -440,7 +432,7 @@ class _TransferViewState extends State<TransferView> {
                           decoration: _methodFieldDecoration(context).copyWith(labelText: l10n.payinChooseNetwork),
                           items: [for (final p in vm.sourceProviders) DropdownMenuItem(value: p.provider,
                             child: Text('${p.label} · ${p.maskedPhone}', overflow: TextOverflow.ellipsis))],
-                          onChanged: vm.busy ? null : vm.selectSourceProvider,
+                          onChanged: vm.busy || vm.unresolvedSubmission ? null : vm.selectSourceProvider,
                         ),
                         const SizedBox(height: 12),
                       ],
@@ -480,7 +472,7 @@ class _TransferViewState extends State<TransferView> {
                                   size: 20, color: Color(0xFF24466E)), const SizedBox(width: 10),
                                   Text(card.displayLabel)])),
                           ],
-                          onChanged: vm.confirming || vm.collectionPending || vm.paymentConfigurationLoading ||
+                          onChanged: vm.confirming || vm.collectionPending || vm.unresolvedSubmission || vm.paymentConfigurationLoading ||
                               vm.stripeUnsupported || vm.paymentConfigurationFailed
                               ? null : (value) {
                                   if (value == null) return;
@@ -497,7 +489,7 @@ class _TransferViewState extends State<TransferView> {
                       if (!vm.isBankTransfer) Align(
                         alignment: Alignment.centerLeft,
                         child: TextButton.icon(
-                          onPressed: vm.confirming ? null : () async {
+                          onPressed: vm.confirming || vm.unresolvedSubmission ? null : () async {
                             await context.push(AppRoutes.paymentCards);
                             if (mounted) await vm.refreshCards();
                           },
@@ -910,15 +902,74 @@ class _InlineError extends StatelessWidget {
   );
 }
 
-class _TransferReviewSheet extends StatelessWidget {
+class _TransferReviewSheet extends StatefulWidget {
   final TransferViewModel viewModel;
   final Future<ConfirmedTransfer?> Function() onConfirm;
   final ValueChanged<String> onConfirmed;
+  final VoidCallback onAbandoned, onSubmitted;
+  final String reviewedQuoteId;
   const _TransferReviewSheet({
     required this.viewModel,
     required this.onConfirm,
     required this.onConfirmed,
+    required this.onAbandoned,
+    required this.onSubmitted,
+    required this.reviewedQuoteId,
   });
+
+  @override
+  State<_TransferReviewSheet> createState() => _TransferReviewSheetState();
+}
+
+class _TransferReviewSheetState extends State<_TransferReviewSheet> {
+  TransferViewModel get viewModel => widget.viewModel;
+  bool _submitting = false;
+
+  Future<void> _submit() async {
+    if (_submitting) return;
+    setState(() => _submitting = true);
+    try {
+      if (!viewModel.unresolvedSubmission) {
+        final check = await viewModel.checkDuplicate(widget.reviewedQuoteId);
+        if (!mounted || check == null) return;
+        if (check.warning != DuplicateWarning.none) {
+          final l = AppLocalizations.of(context);
+          final accepted = await showDialog<bool>(
+            context: context,
+            barrierDismissible: false,
+            builder: (dialog) => AlertDialog(
+              title: Text(l.duplicateTitle),
+              content: Text(check.warning == DuplicateWarning.pending
+                  ? l.duplicatePending : l.duplicateCompleted),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(dialog, false),
+                  child: Text(l.duplicateDecline)),
+                FilledButton(onPressed: () => Navigator.pop(dialog, true),
+                  child: Text(l.duplicateProceed)),
+              ],
+            ),
+          );
+          if (!mounted) return;
+          if (accepted != true) {
+            widget.onAbandoned();
+            return;
+          }
+        }
+        if (!viewModel.acceptDuplicate(widget.reviewedQuoteId, check)) return;
+      }
+      final result = await widget.onConfirm();
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      if (result != null) {
+        widget.onConfirmed(result.id);
+      } else if (viewModel.collectionPending) {
+        widget.onSubmitted();
+      }
+      // A server-side duplicate race returns 409. A new click repeats the
+      // check and requires explicit acceptance of the newly detected warning.
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
@@ -934,7 +985,7 @@ class _TransferReviewSheet extends StatelessWidget {
       }
       final contact = viewModel.beneficiary!;
       return PopScope(
-        canPop: !viewModel.confirming || viewModel.collectionPending,
+        canPop: !_submitting && !viewModel.confirming,
         child: SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
             24,
@@ -962,7 +1013,7 @@ class _TransferReviewSheet extends StatelessWidget {
                     key: const ValueKey('transfer-review-back'),
                     tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                     icon: const BackButtonIcon(),
-                    onPressed: viewModel.confirming && !viewModel.collectionPending
+                    onPressed: _submitting || viewModel.confirming
                         ? null
                         : () => Navigator.of(context).pop(),
                   ),
@@ -1060,15 +1111,8 @@ class _TransferReviewSheet extends StatelessWidget {
               ],
               const SizedBox(height: 20),
               FilledButton(
-                onPressed: viewModel.confirming || viewModel.checkingStatus
-                    ? null
-                    : () async {
-                        final result = await onConfirm();
-                        if (!context.mounted || ModalRoute.of(context)?.isCurrent != true) return;
-                        if (result != null) {
-                          onConfirmed(result.id);
-                        }
-                      },
+                onPressed: _submitting || viewModel.confirming || viewModel.checkingStatus
+                    ? null : _submit,
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(56),
                   backgroundColor: const Color(0xFFFF9400),
@@ -1077,7 +1121,7 @@ class _TransferReviewSheet extends StatelessWidget {
                     borderRadius: BorderRadius.circular(28),
                   ),
                 ),
-                child: viewModel.confirming
+                child: _submitting || viewModel.confirming
                     ? SizedBox(
                         width: 22,
                         height: 22,
@@ -1326,6 +1370,7 @@ String _errorText(AppLocalizations l10n, TransferFailure? failure) =>
       TransferFailure.sessionExpired => l10n.contactSessionError,
       TransferFailure.notFound => l10n.transferBeneficiaryUnavailable,
       TransferFailure.conflict => l10n.transferConflictError,
+      TransferFailure.duplicateConfirmationRequired => l10n.duplicateRetry,
       TransferFailure.quoteExpired => l10n.transferQuoteExpired,
       TransferFailure.amountBelowMinimum =>
         l10n.transferAmountBelowMinimumError,

@@ -4,7 +4,7 @@ import '../dto/transfer_detail_dto.dart';
 import '../dto/transfer_history_response_dto.dart';
 import 'transfer_history_api_service.dart';
 
-final class TransferHistoryApiServiceImpl implements TransferHistoryApiService {
+final class TransferHistoryApiServiceImpl implements TransferHistoryApiService, TransferCancellationApi {
   // ===========================================================
   // ENDPOINTS
   // ===========================================================
@@ -93,6 +93,24 @@ final class TransferHistoryApiServiceImpl implements TransferHistoryApiService {
     );
 
     return TransferDetailDto.fromJson(data);
+  }
+
+  @override
+  Future<bool> cancellationRequested(String transferId) async {
+    final path = '$_basePath/${_requireIdentifier(transferId, parameterName: 'transferId')}/cancellation-requests';
+    final data = (await _dio.get<Map<String, dynamic>>(path)).data;
+    return switch (data?['status']) {
+      'REQUESTED' => true,
+      'NONE' => false,
+      _ => throw StateError('Invalid cancellation request status'),
+    };
+  }
+
+  @override
+  Future<void> requestCancellation(String transferId) async {
+    final path = '$_basePath/${_requireIdentifier(transferId, parameterName: 'transferId')}/cancellation-requests';
+    final data = (await _dio.post<Map<String, dynamic>>(path)).data;
+    if (data?['status'] != 'REQUESTED') throw StateError('Invalid cancellation request status');
   }
 
   // ===========================================================

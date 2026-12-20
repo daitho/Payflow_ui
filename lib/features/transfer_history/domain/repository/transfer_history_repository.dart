@@ -12,3 +12,8 @@ abstract interface class TransferHistoryRepository {
   Future<List<int>> getReceipt(String transferId, String locale);
   Future<List<int>> getStatement(TransferHistoryFilter filter, String locale);
 }
+
+abstract interface class TransferCancellationRequests {
+  Future<bool> cancellationRequested(String transferId);
+  Future<void> requestCancellation(String transferId);
+}

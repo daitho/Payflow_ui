@@ -69,6 +69,14 @@ class BeneficiariesFake implements BeneficiaryRepository {
 }
 
 class TransfersFake implements TransferRepository {
+  DuplicateTransferCheck duplicateDecision = const DuplicateTransferCheck(DuplicateWarning.none);
+  int duplicateChecks = 0;
+  @override
+  Future<DuplicateTransferCheck> checkDuplicate(String quoteId) async {
+    duplicateChecks++;
+    return duplicateDecision;
+  }
+
   int quoteRequests = 0;
   String? beneficiaryId, destinationId, sentCurrency, idempotencyKey;
   TransferFundingMethod? confirmedFundingMethod;
@@ -114,7 +122,7 @@ class TransfersFake implements TransferRepository {
   @override
   Future<PaypalPaymentIntent> createPaypalPayment({
     required String quoteId,
-    required String idempotencyKey,
+    required String idempotencyKey, String? duplicateConfirmation,
   }) async => const PaypalPaymentIntent(
     id: 'payment-1',
     status: 'PAYER_ACTION_REQUIRED',
@@ -136,7 +144,7 @@ class TransfersFake implements TransferRepository {
     required TransferFundingMethod fundingMethod,
     String? paymentIntentId,
     String? cardId,
-    required String idempotencyKey,
+    required String idempotencyKey, String? duplicateConfirmation,
   }) async {
     this.idempotencyKey = idempotencyKey;
     confirmedFundingMethod = fundingMethod;

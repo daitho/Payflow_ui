@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import '../../../app/router/app_routes.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/mobile_money_sandbox_funding.dart';
@@ -9,12 +10,14 @@ import '../domain/mobile_money_sandbox_funding.dart';
 class PendingPayin extends ChangeNotifier {
   PendingPayin(this.api);
   final MobileMoneySandboxFunding api;
-  MobileMoneyFundingProgress? payment;
+  List<MobileMoneyFundingProgress> _payments = const [];
+  List<MobileMoneyFundingProgress> get payments => _payments;
+  MobileMoneyFundingProgress? get payment => _payments.isEmpty ? null : _payments.first;
   bool checking = false, failed = false, _closed = false;
   // Visibility no longer triggers automatic provider status requests.
   void setVisible(bool value) {}
 
-  bool get visible => payment?.pending == true;
+  bool get visible => _payments.isNotEmpty;
 
   Future<void> refresh(Future<void> Function() reload, {bool automatic = false}) async {
     if (_closed) return;
@@ -23,14 +26,32 @@ class PendingPayin extends ChangeNotifier {
       return;
     }
     checking = true;
-    final previous = payment;
+    final previous = _payments.map((p) => p.paymentIntentId).toSet();
     try {
-      final current = (await api.options()).activePayment;
+      final source = api;
+      final current = source is PendingPaymentHistory
+          ? await source.pendingPayments() : (await source.options()).activePayments;
+      // The generic read model covers every funding method. Enrich only
+      // matching mobile-money intents with the masked bank destination.
+      var snapshots = current;
+      if (source is PendingPaymentHistory && current.any((p) => p.mobileMoney)) {
+        try {
+          final mobile = {for (final p in (await api.options()).activePayments)
+            p.paymentIntentId: p};
+          snapshots = current.map((p) => p.mobileMoney
+              ? mobile[p.paymentIntentId] ?? p : p).toList(growable: false);
+        } catch (_) {
+          // A temporary sandbox failure must not hide other known intents.
+        }
+      }
       if (_closed) return;
-      payment = current;
+      _payments = List.unmodifiable({
+        for (final p in snapshots)
+          if (p.pending) p.paymentIntentId: p,
+      }.values);
       failed = false;
-      if (previous?.pending == true &&
-          (current?.pending != true || current?.paymentIntentId != previous?.paymentIntentId)) {
+      final remaining = _payments.map((p) => p.paymentIntentId).toSet();
+      if (previous.difference(remaining).isNotEmpty) {
         await reload();
       }
     } catch (_) {
@@ -59,6 +80,7 @@ class PendingPayin extends ChangeNotifier {
 }
 
 String payinMessage(AppLocalizations l, MobileMoneyFundingProgress p) {
+  if (!p.mobileMoney && p.pending) return l.transferTrackingPending;
   if (p.status == 'REFUND_PENDING') return l.payinRefundPending;
   if (p.terminal) return l.payinFailed;
   if (p.transferId != null || p.depositStatus == 'COMPLETED') return l.transferTrackingPending;
@@ -67,27 +89,29 @@ String payinMessage(AppLocalizations l, MobileMoneyFundingProgress p) {
 
 /// A pending intent is navigable, not an inline payment action in the history.
 class PendingPayinCard extends StatelessWidget {
-  const PendingPayinCard(this.tracker, this.reload, {super.key});
+  const PendingPayinCard(this.tracker, this.reload, {super.key, this.payment});
+  final MobileMoneyFundingProgress? payment;
   final PendingPayin tracker;
   final Future<void> Function() reload;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final p = tracker.payment!;
+    final p = payment ?? tracker.payment!;
     return Material(
       color: Theme.of(context).colorScheme.surface,
       child: ListTile(
         leading: const CircleAvatar(child: Icon(Icons.schedule_rounded)),
-        title: const Text('Mobile Money'),
-        subtitle: Text(p.maskedIban, textDirection: TextDirection.ltr),
+        title: Text(p.beneficiaryName ?? (p.mobileMoney ? 'Mobile Money' : l.transferDetailTitle)),
+        subtitle: Text(p.amount != null && p.currency != null
+            ? _amount(context, p.amount!, p.currency!) : p.maskedIban),
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
           Text(l.transferStatusPending),
           const Icon(Icons.chevron_right),
         ]),
         onTap: () async {
           final transferId = await Navigator.of(context).push<String>(
-            MaterialPageRoute(builder: (_) => _PendingPayinDetail(api: tracker.api, payment: p)),
+            MaterialPageRoute(builder: (_) => PendingPayinDetail(api: tracker.api, payment: p)),
           );
           if (!context.mounted) return;
           if (transferId != null) {
@@ -102,35 +126,74 @@ class PendingPayinCard extends StatelessWidget {
 
 /// Accessing the detail only renders the stored snapshot. The user explicitly
 /// initiates a GET; no POST or periodic status checks are issued here.
-class _PendingPayinDetail extends StatefulWidget {
-  const _PendingPayinDetail({required this.api, required this.payment});
+class PendingPayinDetail extends StatefulWidget {
+  const PendingPayinDetail({super.key, required this.api, required this.payment, this.onLinked});
+  final ValueChanged<String>? onLinked;
   final MobileMoneySandboxFunding api;
   final MobileMoneyFundingProgress payment;
 
   @override
-  State<_PendingPayinDetail> createState() => _PendingPayinDetailState();
+  State<PendingPayinDetail> createState() => _PendingPayinDetailState();
 }
 
-class _PendingPayinDetailState extends State<_PendingPayinDetail> {
+class _PendingPayinDetailState extends State<PendingPayinDetail> {
   late MobileMoneyFundingProgress _payment = widget.payment;
   bool _checking = false;
-  bool _failed = false;
+  bool _failed = false, _requesting = false;
+  bool _requested = false, _requestFailed = false;
 
   Future<void> _check() async {
-    if (_checking || !_payment.pending) return;
+    if (_checking || _requesting || !_payment.pending) return;
     setState(() { _checking = true; _failed = false; });
     try {
-      final result = await widget.api.progress(_payment.paymentIntentId);
+      final api = widget.api;
+      final result = !_payment.mobileMoney && api is PendingPaymentHistory
+          ? await api.pendingPayment(_payment.paymentIntentId)
+          : await api.progress(_payment.paymentIntentId);
       if (!mounted) return;
       if (result.paymentIntentId != _payment.paymentIntentId) {
         throw StateError('Unexpected payment reference');
       }
       setState(() => _payment = result);
-      if (result.transferId != null) Navigator.of(context).pop(result.transferId);
+      if (result.transferId != null) {
+        if (widget.onLinked != null) {
+          widget.onLinked!(result.transferId!);
+        } else {
+          Navigator.of(context).pop(result.transferId);
+        }
+      }
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     } finally {
       if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  Future<void> _requestCancellation() async {
+    if (_requesting || _checking || _requested || !_payment.canRequestCancellation) return;
+    final api = widget.api;
+    if (api is! PayinCancellationRequests) return;
+    setState(() { _requesting = true; _requestFailed = false; });
+    try {
+      final l = AppLocalizations.of(context);
+      final accepted = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: Text(l.cancellationRequest),
+          content: Text(l.cancellationConfirm),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l.cancel)),
+            FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(l.cancellationRequest)),
+          ],
+        ),
+      );
+      if (!mounted || accepted != true) return;
+      await api.requestCancellation(_payment.paymentIntentId, mobileMoney: _payment.mobileMoney);
+      if (mounted) setState(() => _requested = true);
+    } catch (_) {
+      if (mounted) setState(() => _requestFailed = true);
+    } finally {
+      if (mounted) setState(() => _requesting = false);
     }
   }
 
@@ -142,8 +205,23 @@ class _PendingPayinDetailState extends State<_PendingPayinDetail> {
       body: SafeArea(child: ListView(
         padding: const EdgeInsets.all(24),
         children: [
-          Text('Mobile Money', style: Theme.of(context).textTheme.titleLarge),
+          Text(_payment.beneficiaryName ?? (_payment.mobileMoney ? 'Mobile Money' : l.transferDetailTitle), style: Theme.of(context).textTheme.titleLarge),
+          if (_payment.amount != null && _payment.currency != null)
+            ListTile(contentPadding: EdgeInsets.zero, title: Text(l.transferSent),
+              trailing: Text(_amount(context, _payment.amount!, _payment.currency!))),
+          if (_payment.receivedAmount != null && _payment.targetCurrency != null)
+            ListTile(contentPadding: EdgeInsets.zero, title: Text(l.transferReceived),
+              trailing: Text(_amount(context, _payment.receivedAmount!, _payment.targetCurrency!))),
+          if (_payment.fee != null && _payment.currency != null)
+            ListTile(contentPadding: EdgeInsets.zero, title: Text(l.transferFee),
+              trailing: Text(_amount(context, _payment.fee!, _payment.currency!))),
+          if (_payment.totalAmount != null && _payment.currency != null)
+            ListTile(contentPadding: EdgeInsets.zero, title: Text(l.transferTotalAmount),
+              trailing: Text(_amount(context, _payment.totalAmount!, _payment.currency!))),
+          if (_payment.createdAt != null)
+            Text(DateFormat.yMMMd(l.localeName).add_jm().format(_payment.createdAt!.toLocal())),
           const SizedBox(height: 16),
+          if (_payment.maskedIban.isNotEmpty)
           ListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(l.bankIbanLabel),
@@ -152,15 +230,33 @@ class _PendingPayinDetailState extends State<_PendingPayinDetail> {
           const Divider(),
           Text(payinMessage(l, _payment)),
           if (_failed) Text(l.homeUnexpectedError),
+          if (_requested || _payment.cancellationRequested) Text(l.cancellationRequested),
+          if (_requestFailed) Text(l.cancellationUnavailable),
           const SizedBox(height: 24),
           if (_payment.pending)
             FilledButton(
-              onPressed: _checking ? null : _check,
+              onPressed: _checking || _requesting ? null : _check,
               child: _checking ? const SizedBox(height: 20, width: 20,
                 child: CircularProgressIndicator(strokeWidth: 2)) : Text(l.payinCheckStatus),
             ),
+          if (_payment.transferId != null)
+            FilledButton(onPressed: () {
+              if (widget.onLinked != null) {
+                widget.onLinked!(_payment.transferId!);
+              } else {
+                Navigator.of(context).pop(_payment.transferId);
+              }
+            }, child: Text(l.transferDetailTitle)),
+          if (widget.api is PayinCancellationRequests &&
+              !_requested && _payment.canRequestCancellation)
+            OutlinedButton(onPressed: _checking || _requesting ? null : _requestCancellation,
+              child: Text(l.cancellationRequest)),
         ],
       )),
     );
   }
 }
+
+String _amount(BuildContext context, num value, String currency) =>
+    NumberFormat.simpleCurrency(locale: Localizations.localeOf(context).toLanguageTag(),
+      name: currency, decimalDigits: currency == 'XAF' || currency == 'XOF' ? 0 : 2).format(value);

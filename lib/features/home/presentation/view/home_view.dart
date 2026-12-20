@@ -226,7 +226,11 @@ class _HomeViewState extends State<HomeView> {
             RecentTransactionsSection(
               transactions: home.recentTransactions,
               pending: tracker != null && tracker.visible
-                  ? PendingPayinCard(tracker, viewModel.load) : null,
+                  ? Column(children: [
+                      for (final payment in tracker.payments)
+                        PendingPayinCard(tracker, viewModel.load,
+                          key: ValueKey(payment.paymentIntentId), payment: payment),
+                    ]) : null,
               hasMore: home.hasMoreTransactions,
 
               onViewAll: widget.onViewAllTransactions,

@@ -3,6 +3,7 @@ enum TransferFailure {
   sessionExpired,
   notFound,
   conflict,
+  duplicateConfirmationRequired,
   quoteExpired,
   amountBelowMinimum,
   amountAboveMaximum,

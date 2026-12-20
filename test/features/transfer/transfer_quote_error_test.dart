@@ -58,6 +58,7 @@ void main() {
   test('payment verification failure is distinct from an already confirmed transfer', () async {
     await expectFailure(409, 'PAYMENT_008', TransferFailure.paymentNotCompleted);
     await expectFailure(409, 'QUOTE_003', TransferFailure.conflict);
+    await expectFailure(409, 'DUPLICATE_CONFIRMATION_REQUIRED', TransferFailure.duplicateConfirmationRequired);
     await expectFailure(409, null, TransferFailure.conflict);
   });
 }

@@ -27,9 +27,14 @@ class TransferViewModel extends ChangeNotifier {
   MobileMoneyFundingOptions? _mobileOptions;
   MobileMoneyFundingProgress? _mobilePayment;
   String? _sourceProvider;
+  String? _submittedQuoteId;
+  bool get unresolvedSubmission => _submittedQuoteId != null && _mobilePayment == null;
+  String? _reviewedQuoteId;
+  String? _duplicateConfirmation;
+  MobileMoneySandboxFunding? get mobileMoneyFunding => _mobileMoneyFunding;
   bool get isBankTransfer => _beneficiary?.isBankAccount == true || collectionPending;
   MobileMoneyFundingProgress? get mobilePayment => _mobilePayment;
-  bool get collectionPending => _mobilePayment != null && !_mobilePayment!.terminal;
+  bool get collectionPending => _mobilePayment != null;
   List<MobileMoneyFundingOption> get sourceProviders => _mobileOptions?.providers ?? const [];
   String? get sourceProvider => _sourceProvider;
   String? get sourceFundingLabel {
@@ -38,7 +43,7 @@ class TransferViewModel extends ChangeNotifier {
   }
   bool get mobileMoneyAvailable => _mobileOptions?.enabled == true && sourceProviders.isNotEmpty;
   void selectSourceProvider(String? value) {
-    if (_confirming || collectionPending || !sourceProviders.any((p) => p.provider == value)) return;
+    if (_confirming || collectionPending || unresolvedSubmission || !sourceProviders.any((p) => p.provider == value)) return;
     _sourceProvider = value; _notify();
   }
   Future<void> refreshMobileMoney() async {
@@ -47,13 +52,23 @@ class TransferViewModel extends ChangeNotifier {
       final options = await _mobileMoneyFunding?.options();
       if (_disposed) return;
       _mobileOptions = options;
-      _mobilePayment = options?.activePayment ?? _mobilePayment;
+      // A fresh form never adopts a different transfer's pending payment.
+      // Retry the same idempotent request on a lost response; only recover an
+      // intent matching this draft's submitted quote.
+      if (_submittedQuoteId != null && _mobilePayment == null) {
+        for (final payment in options?.activePayments ?? const <MobileMoneyFundingProgress>[]) {
+          if (payment.quoteId == _submittedQuoteId) {
+            _mobilePayment = payment;
+            break;
+          }
+        }
+      }
       if (!sourceProviders.any((p) => p.provider == _sourceProvider)) {
         _sourceProvider = sourceProviders.isEmpty ? null : sourceProviders.first.provider;
       }
       // Source currency is owned profile data returned by the server, never a phone/country selector.
       final currency = options?.sourceCurrency;
-      if (currency != null && currency != _sentCurrency) {
+      if (currency != null && currency != _sentCurrency && _submittedQuoteId == null) {
         _sentCurrency = currency; _invalidateQuote();
       }
     } catch (_) { /* The normal card flow remains available if mobile-money setup is unavailable. */ }
@@ -80,7 +95,6 @@ class TransferViewModel extends ChangeNotifier {
       }
       _mobilePayment = result;
       if (result.terminal && result.transferId == null) {
-        _invalidateQuote();
         _error = TransferFailure.paymentNotCompleted;
       }
     } on TransferException catch (e) {
@@ -108,14 +122,17 @@ class TransferViewModel extends ChangeNotifier {
       if (latest == null || latest.transferId == null) return null;
       return ConfirmedTransfer(id: latest.transferId!, status: latest.bankStatus);
     }
+    if (pending != null) return null;
     _confirming = true; _error = null; _notify();
     try {
-      final currentQuote = await ensureQuote();
+      final currentQuote = await _quoteForSubmission();
       if (_disposed || currentQuote == null || !mobileMoneyAvailable || _sourceProvider == null) return null;
+      _submittedQuoteId = currentQuote.id;
       final payment = await _mobileMoneyFunding!.start(
         quoteId: currentQuote.id,
         provider: _sourceProvider!,
         idempotencyKey: _paymentIdempotencyKey ??= _uuid.v4(),
+        duplicateConfirmation: _duplicateConfirmation,
       );
       if (_disposed) return null;
       _mobilePayment = payment;
@@ -127,6 +144,10 @@ class TransferViewModel extends ChangeNotifier {
       return null;
     } on TransferException catch(e) {
       if (!_disposed) _error = e.failure;
+      if (e.failure == TransferFailure.duplicateConfirmationRequired) {
+        _submittedQuoteId = null;
+        _duplicateConfirmation = null;
+      }
       await refreshMobileMoney(); // Recover a server-created payment after a lost POST response.
       return null;
     } catch (_) {
@@ -398,7 +419,7 @@ class TransferViewModel extends ChangeNotifier {
 
   void selectCard(String id) {
     if (_disposed || !savedCards.any((card) => card.id == id)) return;
-    if (_confirming) return;
+    if (_confirming || unresolvedSubmission || collectionPending) return;
     _selectedCardId = id;
     _invalidateQuote();
     _scheduleQuote();
@@ -426,7 +447,7 @@ class TransferViewModel extends ChangeNotifier {
   }
 
   void selectBeneficiary(BeneficiaryContact contact) {
-    if (_disposed || _confirming || collectionPending) return;
+    if (_disposed || _confirming || collectionPending || unresolvedSubmission) return;
     _beneficiary = contact;
     if (contact.isBankAccount) _fundingMethod = TransferFundingMethod.mobileMoney;
     _selectedOperatorId = contact.operatorId;
@@ -437,7 +458,7 @@ class TransferViewModel extends ChangeNotifier {
   }
 
   void selectPayoutOperator(String operatorId) {
-    if (_disposed || _confirming || collectionPending || _selectedOperatorId == operatorId ||
+    if (_disposed || _confirming || collectionPending || unresolvedSubmission || _selectedOperatorId == operatorId ||
         !payoutOptions.any((option) => option.id == operatorId)) return;
     _selectedOperatorId = operatorId;
     _invalidateQuote();
@@ -446,7 +467,7 @@ class TransferViewModel extends ChangeNotifier {
   }
 
   void setSentAmount(String rawValue) {
-    if (_disposed || _confirming || collectionPending) return;
+    if (_disposed || _confirming || collectionPending || unresolvedSubmission) return;
     _amountInput = TransferAmountInput.sent;
     _sentAmount = _parseAmount(rawValue);
     _receivedAmount = 0;
@@ -456,7 +477,7 @@ class TransferViewModel extends ChangeNotifier {
   }
 
   void setReceivedAmount(String rawValue) {
-    if (_disposed || _confirming || collectionPending) return;
+    if (_disposed || _confirming || collectionPending || unresolvedSubmission) return;
     _amountInput = TransferAmountInput.received;
     _receivedAmount = _parseAmount(rawValue);
     _sentAmount = 0;
@@ -466,7 +487,7 @@ class TransferViewModel extends ChangeNotifier {
   }
 
   void selectSuggestedAmount(num amount) {
-    if (_disposed || _confirming || collectionPending || amount <= 0) return;
+    if (_disposed || _confirming || collectionPending || unresolvedSubmission || amount <= 0) return;
     _amountInput = TransferAmountInput.sent;
     _sentAmount = amount;
     _receivedAmount = 0;
@@ -476,7 +497,7 @@ class TransferViewModel extends ChangeNotifier {
   }
 
   void selectFundingMethod(TransferFundingMethod method) {
-    if (_disposed || _confirming || paymentConfigurationLoading ||
+    if (_disposed || _confirming || collectionPending || unresolvedSubmission || paymentConfigurationLoading ||
         _fundingMethod == method || !availableFundingMethods.contains(method)) return;
     _fundingMethod = method;
     _invalidateQuote();
@@ -489,6 +510,12 @@ class TransferViewModel extends ChangeNotifier {
 
   Future<TransferQuote?> ensureQuote() async {
     _quoteDebounce?.cancel();
+    if (_submittedQuoteId != null) {
+      if (_quote?.id == _submittedQuoteId && _quote?.isUsable == true) return _quote;
+      _error = TransferFailure.quoteExpired;
+      _notify();
+      return null;
+    }
     final quoteMatchesInput = _amountInput == TransferAmountInput.sent
         ? _quote?.sentAmount == _sentAmount
         : _quote?.receivedAmount == _receivedAmount;
@@ -502,20 +529,23 @@ class TransferViewModel extends ChangeNotifier {
     return _quote?.isUsable == true ? _quote : null;
   }
 
-  Future<PaypalPaymentIntent?> startPaypalPayment() async {
-    if (_confirming || _disposed) return null;
-    final currentQuote = await ensureQuote();
-    if (currentQuote == null || _disposed) return null;
+  /// The duplicate check concerns exactly the quote displayed in the recap.
+  /// A changed or expired quote must be reviewed again; never silently refresh
+  /// it and carry confirmation to a different amount/destination.
+  Future<DuplicateTransferCheck?> checkDuplicate(String reviewedQuoteId) async {
+    if (_disposed || _confirming || _quote?.id != reviewedQuoteId) return null;
     _confirming = true;
     _error = null;
     _notify();
     try {
-      final payment = await _transfers.createPaypalPayment(
-        quoteId: currentQuote.id,
-        idempotencyKey: _paymentIdempotencyKey ??= _uuid.v4(),
-      );
-      if (!_disposed) _paypalPayment = payment;
-      return _disposed ? null : payment;
+      if (_quote?.isUsable != true) {
+        throw const TransferException(TransferFailure.quoteExpired);
+      }
+      final result = await _transfers.checkDuplicate(reviewedQuoteId);
+      if (_disposed || _quote?.id != reviewedQuoteId) return null;
+      _reviewedQuoteId = reviewedQuoteId;
+      _duplicateConfirmation = null;
+      return result;
     } on TransferException catch (error) {
       if (!_disposed) _error = error.failure;
       return null;
@@ -530,15 +560,90 @@ class TransferViewModel extends ChangeNotifier {
     }
   }
 
-  Future<ConfirmedTransfer?> capturePaypalAndConfirm() async {
+  bool acceptDuplicate(String reviewedQuoteId, DuplicateTransferCheck check) {
+    if (_disposed || _quote?.id != reviewedQuoteId ||
+        _reviewedQuoteId != reviewedQuoteId || _quote?.isUsable != true) {
+      _error = TransferFailure.quoteExpired;
+      _notify();
+      return false;
+    }
+    _duplicateConfirmation = check.confirmationToken;
+    return true;
+  }
+
+  Future<TransferQuote?> _quoteForSubmission() async {
+    final lockedQuoteId = _submittedQuoteId ?? _reviewedQuoteId;
+    if (lockedQuoteId == null) return ensureQuote();
+    if (_quote?.id != lockedQuoteId || _quote?.isUsable != true) {
+      _error = TransferFailure.quoteExpired;
+      _notify();
+      return null;
+    }
+    return _quote;
+  }
+
+  /// Declining a warning only discards this local, not-yet-submitted draft.
+  void abandonDraft() {
+    if (_disposed || _mobilePayment != null || _submittedQuoteId != null ||
+        _paypalPayment != null) return;
+    _quoteDebounce?.cancel();
+    _beneficiary = null;
+    _selectedOperatorId = null;
+    _sentAmount = 10;
+    _receivedAmount = 0;
+    _amountInput = TransferAmountInput.sent;
+    _fundingMethod = TransferFundingMethod.applePay;
+    _invalidateQuote();
+    _notify();
+  }
+
+  Future<PaypalPaymentIntent?> startPaypalPayment() async {
     if (_confirming || _disposed) return null;
-    final currentQuote = await ensureQuote();
-    final payment = _paypalPayment;
-    if (currentQuote == null || payment == null || _disposed) return null;
     _confirming = true;
     _error = null;
     _notify();
     try {
+      final currentQuote = await _quoteForSubmission();
+      if (currentQuote == null || _disposed) return null;
+      _submittedQuoteId = currentQuote.id;
+      final payment = await _transfers.createPaypalPayment(
+        quoteId: currentQuote.id,
+        idempotencyKey: _paymentIdempotencyKey ??= _uuid.v4(),
+        duplicateConfirmation: _duplicateConfirmation,
+      );
+      if (!_disposed) _paypalPayment = payment;
+      return _disposed ? null : payment;
+    } on TransferException catch (error) {
+      if (!_disposed) {
+        _error = error.failure;
+        if (error.failure == TransferFailure.duplicateConfirmationRequired) {
+          _submittedQuoteId = null;
+          _duplicateConfirmation = null;
+        }
+      }
+      return null;
+    } catch (_) {
+      if (!_disposed) _error = TransferFailure.unexpected;
+      return null;
+    } finally {
+      if (!_disposed) {
+        _confirming = false;
+        _notify();
+      }
+    }
+  }
+
+  Future<ConfirmedTransfer?> capturePaypalAndConfirm() async {
+    if (_confirming || _disposed) return null;
+    final payment = _paypalPayment;
+    if (payment == null) return null;
+    _confirming = true;
+    _error = null;
+    _notify();
+    try {
+      final currentQuote = await _quoteForSubmission();
+      if (currentQuote == null || _disposed) return null;
+      _submittedQuoteId = currentQuote.id;
       final captured = await _transfers.capturePaypalPayment(
         paymentIntentId: payment.id,
         idempotencyKey: _captureIdempotencyKey ??= _uuid.v4(),
@@ -553,6 +658,7 @@ class TransferViewModel extends ChangeNotifier {
         fundingMethod: TransferFundingMethod.paypal,
         paymentIntentId: captured.id,
         idempotencyKey: _idempotencyKey ??= _uuid.v4(),
+        duplicateConfirmation: _duplicateConfirmation,
       );
       return _disposed ? null : result;
     } on TransferException catch (error) {
@@ -581,19 +687,24 @@ class TransferViewModel extends ChangeNotifier {
       _notify();
       return null;
     }
-    final currentQuote = await ensureQuote();
-    if (currentQuote == null || _disposed) return null;
     _confirming = true;
     _error = null;
     _notify();
     try {
+      final currentQuote = await _quoteForSubmission();
+      if (currentQuote == null || _disposed) return null;
       String? stripePaymentId;
+      _submittedQuoteId = currentQuote.id;
       if (stripeEnabled) {
         stripePaymentId = await _fundingService!.pay(
           quoteId: currentQuote.id, method: _fundingMethod,
           cardId: _fundingMethod == TransferFundingMethod.card ? _selectedCardId : null,
-          idempotencyKey: _paymentIdempotencyKey ??= _uuid.v4());
-        if (stripePaymentId == null || _disposed) return null;
+          idempotencyKey: _paymentIdempotencyKey ??= _uuid.v4(),
+          duplicateConfirmation: _duplicateConfirmation);
+        if (stripePaymentId == null || _disposed) {
+          if (!_disposed) _submittedQuoteId = null; // SDK explicitly cancelled.
+          return null;
+        }
       }
       final result = await _transfers.confirm(
         quoteId: currentQuote.id,
@@ -602,10 +713,17 @@ class TransferViewModel extends ChangeNotifier {
         cardId: _fundingMethod == TransferFundingMethod.card
             ? _selectedCardId : null,
         idempotencyKey: stripePaymentId == null ? (_idempotencyKey ??= _uuid.v4()) : 'stripe-$stripePaymentId',
+        duplicateConfirmation: _duplicateConfirmation,
       );
       return _disposed ? null : result;
     } on TransferException catch (error) {
-      if (!_disposed) _error = error.failure;
+      if (!_disposed) {
+        _error = error.failure;
+        if (error.failure == TransferFailure.duplicateConfirmationRequired) {
+          _submittedQuoteId = null;
+          _duplicateConfirmation = null;
+        }
+      }
       return null;
     } catch (_) {
       if (!_disposed) _error = TransferFailure.unexpected;
@@ -715,6 +833,9 @@ class TransferViewModel extends ChangeNotifier {
 
   void _invalidateQuote() {
     if (_mobilePayment?.terminal == true) _mobilePayment = null;
+    _reviewedQuoteId = null;
+    _duplicateConfirmation = null;
+    _submittedQuoteId = null;
     _quoteGeneration++;
     _quote = null;
     _quotedOperatorId = null;

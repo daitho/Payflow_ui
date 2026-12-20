@@ -1,6 +1,8 @@
 import '../model/transfer_quote.dart';
 
 abstract interface class TransferRepository {
+  Future<DuplicateTransferCheck> checkDuplicate(String quoteId);
+
   Future<TransferQuote> createQuote({
     required String beneficiaryId,
     required String destinationId,
@@ -12,6 +14,7 @@ abstract interface class TransferRepository {
   Future<PaypalPaymentIntent> createPaypalPayment({
     required String quoteId,
     required String idempotencyKey,
+    String? duplicateConfirmation,
   });
 
   Future<PaypalPaymentIntent> capturePaypalPayment({
@@ -25,5 +28,6 @@ abstract interface class TransferRepository {
     String? paymentIntentId,
     String? cardId,
     required String idempotencyKey,
+    String? duplicateConfirmation,
   });
 }

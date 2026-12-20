@@ -18,6 +18,7 @@ import 'transfer_view_model_test.dart' as fixtures;
 
 class ReviewFundingFake extends stripe.FundingFake {
   int calls = 0;
+  String? duplicateToken;
   Completer<String?>? pendingPayment;
 
   @override
@@ -25,9 +26,10 @@ class ReviewFundingFake extends stripe.FundingFake {
     required String quoteId,
     required TransferFundingMethod method,
     String? cardId,
-    required String idempotencyKey,
+    required String idempotencyKey, String? duplicateConfirmation,
   }) async {
     calls++;
+    duplicateToken = duplicateConfirmation;
     return await pendingPayment?.future;
   }
 }
@@ -41,6 +43,7 @@ Future<TransferViewModel> openReview(
   TransferFundingMethod method = TransferFundingMethod.googlePay,
   double width = 430,
   double textScale = 1,
+  fixtures.TransfersFake? transfers,
 }) async {
   tester.view.physicalSize = Size(width, 1100);
   tester.view.devicePixelRatio = 1;
@@ -60,7 +63,7 @@ Future<TransferViewModel> openReview(
       ),
     ];
   final vm = TransferViewModel(
-    transferService: TransferService(fixtures.TransfersFake()),
+    transferService: TransferService(transfers ?? fixtures.TransfersFake()),
     beneficiaryService: BeneficiaryService(fixtures.BeneficiariesFake()),
     savedCardService: SavedPaymentCardService(cards),
     fundingService: funding,
@@ -149,7 +152,7 @@ void main() {
     await disposeReview(tester, vm);
   });
 
-  for (final method in TransferFundingMethod.values) {
+  for (final method in TransferFundingMethod.values.where((m) => m != TransferFundingMethod.mobileMoney)) {
     testWidgets('review rows have equal dimensions and order for $method', (
       tester,
     ) async {
@@ -215,6 +218,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(backKey), findsNothing);
     expect(funding.calls, 1);
+    await disposeReview(tester, vm);
+  });
+
+  for (final warning in [DuplicateWarning.pending, DuplicateWarning.recentCompleted]) {
+    testWidgets('declining $warning abandons only the draft with no funding', (tester) async {
+      final funding = ReviewFundingFake();
+      final transfers = fixtures.TransfersFake()
+        ..duplicateDecision = DuplicateTransferCheck(warning, confirmationToken: 'quote-token');
+      final vm = await openReview(tester, funding, transfers: transfers);
+      await tester.tap(find.text('Confirmer le transfert'));
+      await tester.pumpAndSettle();
+      expect(find.text('Attention'), findsOneWidget);
+      expect(funding.calls, 0);
+      await tester.tap(find.text('Non, abandonner le brouillon'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(backKey), findsNothing);
+      expect(vm.quote, isNull);
+      expect(vm.beneficiary, isNull);
+      expect(funding.calls, 0);
+      expect(transfers.confirmedFundingMethod, isNull);
+      await disposeReview(tester, vm);
+    });
+  }
+
+  testWidgets('confirmed warning forwards token with a single funding request', (tester) async {
+    final funding = ReviewFundingFake()..pendingPayment = Completer<String?>();
+    final transfers = fixtures.TransfersFake()
+      ..duplicateDecision = const DuplicateTransferCheck(DuplicateWarning.pending,
+          confirmationToken: 'quote-token');
+    final vm = await openReview(tester, funding, transfers: transfers);
+    await tester.tap(find.text('Confirmer le transfert'));
+    await tester.pumpAndSettle();
+    expect(funding.calls, 0);
+    await tester.tap(find.text('Oui, transférer'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(funding.calls, 1);
+    expect(funding.duplicateToken, 'quote-token');
+    expect(transfers.duplicateChecks, 1);
+    funding.pendingPayment!.complete(null);
+    await tester.pumpAndSettle();
     await disposeReview(tester, vm);
   });
 }

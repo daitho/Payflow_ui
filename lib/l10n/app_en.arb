@@ -369,5 +369,15 @@
   "payinPending": "Waiting for Mobile Money approval. You may leave this screen; tracking will continue.",
   "payinCheckStatus": "Check payment status",
   "payinFailed": "Payment failed or was refunded. Check your history before starting again.",
-  "payinRefundPending": "Refund pending confirmation."
+  "payinRefundPending": "Refund pending confirmation.",
+  "duplicateTitle": "Attention",
+  "duplicatePending": "A matching transfer is still pending. Are you sure you want to send another one?",
+  "duplicateCompleted": "You made the same transfer within the past 24 hours. Are you sure you want to send another one?",
+  "duplicateProceed": "Yes, send",
+  "duplicateDecline": "No, discard draft",
+  "duplicateRetry": "A matching transfer has appeared. Review the warning before trying again.",
+  "cancellationRequest": "Request cancellation",
+  "cancellationConfirm": "Send a cancellation request to the manager? Cancellation is not guaranteed; the transfer may continue while the request is reviewed.",
+  "cancellationRequested": "Cancellation requested. The manager will review it; this does not cancel the transfer.",
+  "cancellationUnavailable": "Unable to request cancellation. Refresh the transfer status and try again."
 }

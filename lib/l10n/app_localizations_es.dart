@@ -1062,4 +1062,35 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get payinRefundPending => 'Reembolso pendiente de confirmación.';
 
+
+  @override
+  String get duplicateTitle => "Atención";
+
+  @override
+  String get duplicatePending => "Hay una transferencia idéntica pendiente o en curso. ¿Seguro que quieres enviar otra?";
+
+  @override
+  String get duplicateCompleted => "Has realizado la misma transferencia en las últimas 24 horas. ¿Seguro que quieres enviar otra?";
+
+  @override
+  String get duplicateProceed => "Sí, enviar";
+
+  @override
+  String get duplicateDecline => "No, descartar borrador";
+
+  @override
+  String get duplicateRetry => "Se ha detectado una transferencia idéntica. Revisa el aviso antes de volver a intentarlo.";
+
+  @override
+  String get cancellationRequest => "Solicitar cancelación";
+
+  @override
+  String get cancellationConfirm => "¿Enviar una solicitud de cancelación al gestor? No se garantiza la cancelación; la transferencia puede continuar mientras se revisa.";
+
+  @override
+  String get cancellationRequested => "Cancelación solicitada. El gestor revisará la solicitud; la transferencia no se ha cancelado.";
+
+  @override
+  String get cancellationUnavailable => "No se ha podido solicitar la cancelación. Actualiza el estado y vuelve a intentarlo.";
+
 }

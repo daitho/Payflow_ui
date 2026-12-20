@@ -10,20 +10,21 @@ import 'package:pay_flow_ui/features/transfer/presentation/view_model/transfer_v
 class _Transfers extends Fake implements TransferService {}
 class _Contacts extends Fake implements BeneficiaryService {}
 
-MobileMoneyFundingProgress payment(String status, {String? transfer}) =>
-    MobileMoneyFundingProgress(paymentIntentId: 'intent', status: status,
+MobileMoneyFundingProgress payment(String status, {String? transfer, String id = 'intent'}) =>
+    MobileMoneyFundingProgress(paymentIntentId: id, status: status,
       depositId: 'deposit', depositStatus: 'PENDING', bankStatus: 'NOT_STARTED',
       maskedIban: 'FR••1234', transferId: transfer);
 
 class _Api implements MobileMoneySandboxFunding {
   MobileMoneyFundingProgress? active = payment('PENDING');
+  List<MobileMoneyFundingProgress>? activePayments;
   bool offline = false;
   int starts = 0, reads = 0, optionsCalls = 0;
   @override
   Future<MobileMoneyFundingOptions> options() async {
     if (offline) throw StateError('offline');
     optionsCalls++;
-    return MobileMoneyFundingOptions(enabled: true, activePayment: active);
+    return MobileMoneyFundingOptions(enabled: true, activePayment: active, activePayments: activePayments);
   }
   @override
   Future<MobileMoneyFundingProgress> progress(String paymentId) async {
@@ -34,7 +35,7 @@ class _Api implements MobileMoneySandboxFunding {
   }
   @override
   Future<MobileMoneyFundingProgress> start({required String quoteId,
-      required String provider, required String idempotencyKey}) async {
+      required String provider, required String idempotencyKey, String? duplicateConfirmation,}) async {
     starts++;
     throw StateError('unexpected POST');
   }
@@ -101,24 +102,30 @@ void main() {
     expect(api.starts, 0);
   });
 
-  for (final status in ['FAILED', 'CANCELLED', 'REFUNDED', 'CONSUMED']) {
-    test('restored intent resolves to $status without another POST', () async {
-      final api = _Api();
-      final vm = TransferViewModel(transferService: _Transfers(),
-          beneficiaryService: _Contacts(), mobileMoneyFunding: api);
-      addTearDown(vm.dispose);
-      await vm.refreshMobileMoney();
-      expect(vm.collectionPending, isTrue);
-      api.offline = true;
-      await vm.checkCollection();
-      expect(vm.collectionPending, isTrue);
-      api.offline = false;
-      final id = status == 'CONSUMED' ? 'bank' : null;
-      api.active = payment(status, transfer: id);
-      final result = await vm.continueMobileMoney();
-      expect(result?.id, id);
-      if (id == null) expect(vm.collectionPending, isFalse);
-      expect(api.starts, 0);
-    });
-  }
+  test('multiple pending intents remain independently visible until linked', () async {
+    final api = _Api()..activePayments = [payment('PENDING'), payment('PENDING', id: 'other')];
+    final tracker = PendingPayin(api);
+    addTearDown(tracker.dispose);
+    var loads = 0;
+    Future<void> reload() async { loads++; }
+    await tracker.refresh(reload);
+    expect(tracker.payments.map((p) => p.paymentIntentId), ['intent', 'other']);
+    api.activePayments = [payment('CONSUMED', transfer: 'bank'), payment('PENDING', id: 'other')];
+    await tracker.refresh(reload);
+    expect(tracker.payments.single.paymentIntentId, 'other');
+    expect(loads, 1);
+    expect(api.starts, 0);
+  });
+
+  test('fresh draft never adopts an unrelated pending intent', () async {
+    final api = _Api();
+    final vm = TransferViewModel(transferService: _Transfers(),
+        beneficiaryService: _Contacts(), mobileMoneyFunding: api);
+    addTearDown(vm.dispose);
+    await vm.refreshMobileMoney();
+    expect(vm.collectionPending, isFalse);
+    expect(vm.mobilePayment, isNull);
+    expect(api.starts, 0);
+    expect(api.reads, 0);
+  });
 }

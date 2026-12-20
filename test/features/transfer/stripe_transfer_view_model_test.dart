@@ -26,7 +26,7 @@ class FundingFake implements TestFundingService {
   @override Future<void> initialize() async { await initialization?.future; }
   @override Future<SavedPaymentCard?> saveCard() async => null;
   @override Future<String?> pay({required String quoteId, required TransferFundingMethod method,
-      String? cardId, required String idempotencyKey}) async {
+      String? cardId, required String idempotencyKey, String? duplicateConfirmation,}) async {
     receivedCardId = cardId;
     return paymentId;
   }

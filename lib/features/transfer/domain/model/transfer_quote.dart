@@ -76,3 +76,12 @@ class ConfirmedTransfer {
 
   const ConfirmedTransfer({required this.id, required this.status});
 }
+
+/// A server-side duplicate decision for an authenticated user's reviewed quote.
+enum DuplicateWarning { none, pending, recentCompleted }
+
+class DuplicateTransferCheck {
+  final DuplicateWarning warning;
+  final String? confirmationToken;
+  const DuplicateTransferCheck(this.warning, {this.confirmationToken});
+}

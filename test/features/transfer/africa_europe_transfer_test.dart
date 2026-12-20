@@ -24,7 +24,7 @@ class MobileFunding implements MobileMoneySandboxFunding {
   MobileMoneyFundingProgress? active;
   @override Future<MobileMoneyFundingOptions> options() async => MobileMoneyFundingOptions(enabled:enabled,sourceCurrency:'XAF',activePayment:active,
     providers:enabled ? [const MobileMoneyFundingOption(provider:'MTN_MOMO_CMR',label:'MTN Mobile Money',countryCode:'CM',currency:'XAF',maskedPhone:'•••• 3456')] : []);
-  @override Future<MobileMoneyFundingProgress> start({required String quoteId,required String provider,required String idempotencyKey}) async {
+  @override Future<MobileMoneyFundingProgress> start({required String quoteId,required String provider,required String idempotencyKey, String? duplicateConfirmation,}) async {
     starts++;expect(provider,'MTN_MOMO_CMR');
     return const MobileMoneyFundingProgress(paymentIntentId:'funding',status:'CONSUMED',depositId:'deposit',depositStatus:'COMPLETED',bankStatus:'PENDING',maskedIban:'FR •••• 2606',transferId:'bank-transfer');
   }
@@ -58,10 +58,10 @@ void main() {
     await vm.initialize();await vm.ensureQuote();expect(vm.canContinue,isFalse);
     expect(await vm.confirm(),isNull);expect(mobile.starts,0);vm.dispose();
   });
-  test('reopening an in-flight transfer recovers its server ID without a new collection',() async {
+  test('a fresh transfer ignores a different intent already linked to a bank transfer',() async {
     final mobile=MobileFunding()..active=const MobileMoneyFundingProgress(paymentIntentId:'existing',status:'CONSUMED',depositId:'existing-deposit',depositStatus:'COMPLETED',bankStatus:'PENDING',maskedIban:'FR •••• 2606',transferId:'existing-transfer');
     final vm=TransferViewModel(transferService:TransferService(fixtures.TransfersFake()),beneficiaryService:BeneficiaryService(BankContacts()),mobileMoneyFunding:mobile);
-    await vm.initialize();expect(vm.collectionPending,isTrue);
-    final result=await vm.continueMobileMoney();expect(result?.id,'existing-transfer');expect(mobile.starts,0);vm.dispose();
+    await vm.initialize();expect(vm.collectionPending,isFalse);
+    expect(vm.mobilePayment,isNull);expect(mobile.starts,0);vm.dispose();
   });
 }

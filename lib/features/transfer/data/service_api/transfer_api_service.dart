@@ -7,6 +7,25 @@ class TransferApiService {
   final Dio _dio;
   const TransferApiService(this._dio);
 
+  Future<DuplicateTransferCheck> checkDuplicate(String quoteId) async {
+    final data = (await _dio.get<Map<String, dynamic>>(
+      '/api/v1/transfers/duplicate-check',
+      queryParameters: {'quoteId': quoteId},
+    )).data;
+    if (data == null) throw StateError('Empty duplicate check response');
+    final warning = switch (data['warning']) {
+      'NONE' => DuplicateWarning.none,
+      'PENDING' => DuplicateWarning.pending,
+      'RECENT_COMPLETED' => DuplicateWarning.recentCompleted,
+      _ => throw StateError('Invalid duplicate check warning'),
+    };
+    final token = data['confirmationToken'] as String?;
+    if (warning != DuplicateWarning.none && (token == null || token.isEmpty)) {
+      throw StateError('Missing duplicate confirmation');
+    }
+    return DuplicateTransferCheck(warning, confirmationToken: token);
+  }
+
   Future<TransferQuoteDto> createQuote({
     required String beneficiaryId,
     required String destinationId,
@@ -32,11 +51,13 @@ class TransferApiService {
   Future<PaypalPaymentIntentDto> createPaypalPayment({
     required String quoteId,
     required String idempotencyKey,
+    String? duplicateConfirmation,
   }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v1/payment-intents/paypal',
       data: {'quoteId': quoteId},
-      options: Options(headers: {'Idempotency-Key': idempotencyKey}),
+      options: Options(headers: {'Idempotency-Key': idempotencyKey,
+        if (duplicateConfirmation != null) 'X-Duplicate-Confirmation': duplicateConfirmation}),
     );
     final data = response.data;
     if (data == null) throw StateError('Empty PayPal payment response');
@@ -62,6 +83,7 @@ class TransferApiService {
     String? paymentIntentId,
     String? cardId,
     required String idempotencyKey,
+    String? duplicateConfirmation,
   }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v1/transfers',
@@ -71,7 +93,8 @@ class TransferApiService {
         if (paymentIntentId != null) 'paymentIntentId': paymentIntentId,
         if (cardId != null) 'cardId': cardId,
       },
-      options: Options(headers: {'Idempotency-Key': idempotencyKey}),
+      options: Options(headers: {'Idempotency-Key': idempotencyKey,
+        if (duplicateConfirmation != null) 'X-Duplicate-Confirmation': duplicateConfirmation}),
     );
     final data = response.data;
     if (data == null) throw StateError('Empty transfer response');

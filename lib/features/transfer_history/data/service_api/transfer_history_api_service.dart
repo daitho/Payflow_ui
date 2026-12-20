@@ -33,3 +33,8 @@ abstract interface class TransferHistoryApiService {
     required String locale,
   });
 }
+
+abstract interface class TransferCancellationApi {
+  Future<bool> cancellationRequested(String transferId);
+  Future<void> requestCancellation(String transferId);
+}

@@ -10,5 +10,5 @@ abstract class TestFundingService {
   Future<void> initialize();
   Future<SavedPaymentCard?> saveCard();
   Future<String?> pay({required String quoteId, required TransferFundingMethod method,
-    String? cardId, required String idempotencyKey});
+    String? cardId, required String idempotencyKey, String? duplicateConfirmation});
 }

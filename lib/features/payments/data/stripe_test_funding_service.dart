@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../payment_cards/domain/model/saved_payment_card.dart';
 import '../../transfer/domain/model/transfer_quote.dart';
+import '../../transfer/domain/exception/transfer_exception.dart';
 import '../domain/test_funding_service.dart';
 
 class StripeTestFundingService implements TestFundingService {
@@ -77,12 +78,23 @@ class StripeTestFundingService implements TestFundingService {
       tokenized: true);
   }
   @override Future<String?> pay({required String quoteId, required TransferFundingMethod method,
-      String? cardId, required String idempotencyKey}) async {
+      String? cardId, required String idempotencyKey, String? duplicateConfirmation}) async {
     if (method == TransferFundingMethod.mobileMoney) throw StateError('Unsupported Stripe funding method.');
     await initialize(); _requireSupported();
-    final funding = (await _dio.post<Map<String, dynamic>>('$_path/funding',
+    final Map<String, dynamic> funding;
+    try {
+      funding = (await _dio.post<Map<String, dynamic>>('$_path/funding',
       data: {'quoteId': quoteId, 'method': method.apiValue, if (cardId != null) 'cardId': cardId},
-      options: Options(headers: {'Idempotency-Key': idempotencyKey}))).data!;
+      options: Options(headers: {'Idempotency-Key': idempotencyKey,
+        if (duplicateConfirmation != null) 'X-Duplicate-Confirmation': duplicateConfirmation}))).data!;
+    } on DioException catch (error) {
+      final data = error.response?.data;
+      if (error.response?.statusCode == 409 && data is Map &&
+          data['code'] == 'DUPLICATE_CONFIRMATION_REQUIRED') {
+        throw const TransferException(TransferFailure.duplicateConfirmationRequired);
+      }
+      rethrow;
+    }
     // Reuse an already paid intent after a lost response. The server verifies it again.
     if (funding['status'] == 'succeeded') return funding['id'] as String;
     final secret = funding['clientSecret'] as String;

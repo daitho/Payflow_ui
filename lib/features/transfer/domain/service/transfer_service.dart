@@ -6,6 +6,13 @@ class TransferService {
   final TransferRepository _repository;
   const TransferService(this._repository);
 
+  Future<DuplicateTransferCheck> checkDuplicate(String quoteId) {
+    if (quoteId.trim().isEmpty) {
+      throw const TransferException(TransferFailure.invalid);
+    }
+    return _repository.checkDuplicate(quoteId);
+  }
+
   Future<TransferQuote> createQuote({
     required String beneficiaryId,
     required String destinationId,
@@ -34,6 +41,7 @@ class TransferService {
   Future<PaypalPaymentIntent> createPaypalPayment({
     required String quoteId,
     required String idempotencyKey,
+    String? duplicateConfirmation,
   }) {
     if (quoteId.trim().isEmpty || idempotencyKey.trim().isEmpty) {
       throw const TransferException(TransferFailure.invalid);
@@ -41,6 +49,7 @@ class TransferService {
     return _repository.createPaypalPayment(
       quoteId: quoteId,
       idempotencyKey: idempotencyKey,
+      duplicateConfirmation: duplicateConfirmation,
     );
   }
 
@@ -63,6 +72,7 @@ class TransferService {
     String? paymentIntentId,
     String? cardId,
     required String idempotencyKey,
+    String? duplicateConfirmation,
   }) {
     if (quoteId.trim().isEmpty ||
         idempotencyKey.trim().isEmpty ||
@@ -78,6 +88,7 @@ class TransferService {
       paymentIntentId: paymentIntentId,
       cardId: cardId,
       idempotencyKey: idempotencyKey,
+      duplicateConfirmation: duplicateConfirmation,
     );
   }
 }

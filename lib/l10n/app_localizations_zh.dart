@@ -989,4 +989,35 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get payinRefundPending => '退款正在等待确认。';
 
+
+  @override
+  String get duplicateTitle => "注意";
+
+  @override
+  String get duplicatePending => "相同的转账仍在等待或处理中。确定要再转一笔吗？";
+
+  @override
+  String get duplicateCompleted => "您在过去24小时内已完成相同的转账。确定要再转一笔吗？";
+
+  @override
+  String get duplicateProceed => "是，继续转账";
+
+  @override
+  String get duplicateDecline => "否，放弃草稿";
+
+  @override
+  String get duplicateRetry => "检测到相同的转账。请阅读提示后重试。";
+
+  @override
+  String get cancellationRequest => "申请取消";
+
+  @override
+  String get cancellationConfirm => "向管理员提交取消申请？取消并非一定成功，审核期间转账仍可能继续。";
+
+  @override
+  String get cancellationRequested => "取消申请已提交，管理员将审核。转账尚未取消。";
+
+  @override
+  String get cancellationUnavailable => "无法提交取消申请。请刷新转账状态后重试。";
+
 }

@@ -41,6 +41,23 @@ class TransferDetailView extends StatelessWidget {
     }
   }
 
+  Future<void> _requestCancellation(BuildContext context, TransferDetailViewModel vm) async {
+    final l = AppLocalizations.of(context);
+    final accepted = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialog) => AlertDialog(
+        title: Text(l.cancellationRequest),
+        content: Text(l.cancellationConfirm),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(l.cancellationRequest)),
+        ],
+      ),
+    );
+    if (context.mounted && accepted == true) await vm.requestCancellation();
+  }
+
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<TransferDetailViewModel>();
@@ -72,6 +89,14 @@ class TransferDetailView extends StatelessWidget {
               if (detail != null) ...[
                 TransferDetailHeader(detail: detail),
                 TransferStatusTimeline(detail: detail),
+                if (vm.cancellationRequested) Text(l10n.cancellationRequested),
+                if (vm.cancellationError) Text(l10n.cancellationUnavailable),
+                if (vm.canRequestCancellation)
+                  OutlinedButton(
+                    onPressed: vm.isLoading || vm.requestingCancellation
+                      ? null : () => _requestCancellation(context, vm),
+                    child: Text(l10n.cancellationRequest),
+                  ),
                 TransferDetailActions(
                   receiptAvailable: detail.receiptAvailable,
                   repeatAllowed: detail.repeatAllowed,

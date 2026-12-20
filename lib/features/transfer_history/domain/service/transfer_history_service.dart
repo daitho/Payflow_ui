@@ -8,6 +8,14 @@ class TransferHistoryService {
   TransferHistoryService({required TransferHistoryRepository repository})
     : _repository = repository;
 
+  bool get supportsCancellation => _repository is TransferCancellationRequests;
+
+  Future<bool> cancellationRequested(String id) =>
+      (_repository as TransferCancellationRequests).cancellationRequested(id);
+
+  Future<void> requestCancellation(String id) =>
+      (_repository as TransferCancellationRequests).requestCancellation(id);
+
   Future<TransferHistoryPageModel> getHistory({
     required TransferHistoryFilter filter,
     required int page,

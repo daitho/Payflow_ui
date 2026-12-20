@@ -369,5 +369,15 @@
   "payinPending": "Validation Mobile Money en attente. Vous pouvez quitter cet écran : le suivi continue.",
   "payinCheckStatus": "Vérifier le paiement",
   "payinFailed": "Le paiement a échoué ou a été remboursé. Vérifiez l’historique avant de recommencer.",
-  "payinRefundPending": "Remboursement en attente de confirmation."
+  "payinRefundPending": "Remboursement en attente de confirmation.",
+  "duplicateTitle": "Attention",
+  "duplicatePending": "Un transfert identique est en attente ou en cours. Êtes-vous sûr de vouloir en envoyer un autre ?",
+  "duplicateCompleted": "Vous avez effectué le même transfert au cours des dernières 24 heures. Êtes-vous sûr de vouloir en envoyer un autre ?",
+  "duplicateProceed": "Oui, transférer",
+  "duplicateDecline": "Non, abandonner le brouillon",
+  "duplicateRetry": "Un transfert identique a été détecté. Veuillez confirmer après avoir relu l’alerte.",
+  "cancellationRequest": "Demander l’annulation",
+  "cancellationConfirm": "Envoyer une demande d’annulation au gestionnaire ? L’annulation n’est pas garantie ; le transfert peut continuer pendant l’examen de la demande.",
+  "cancellationRequested": "Demande d’annulation enregistrée. Le gestionnaire va l’examiner ; ce transfert n’est pas annulé.",
+  "cancellationUnavailable": "Impossible de demander l’annulation. Actualisez le statut du transfert et réessayez."
 }

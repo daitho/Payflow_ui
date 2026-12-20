@@ -1049,4 +1049,35 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get payinRefundPending => 'Refund pending confirmation.';
 
+
+  @override
+  String get duplicateTitle => "Attention";
+
+  @override
+  String get duplicatePending => "A matching transfer is still pending. Are you sure you want to send another one?";
+
+  @override
+  String get duplicateCompleted => "You made the same transfer within the past 24 hours. Are you sure you want to send another one?";
+
+  @override
+  String get duplicateProceed => "Yes, send";
+
+  @override
+  String get duplicateDecline => "No, discard draft";
+
+  @override
+  String get duplicateRetry => "A matching transfer has appeared. Review the warning before trying again.";
+
+  @override
+  String get cancellationRequest => "Request cancellation";
+
+  @override
+  String get cancellationConfirm => "Send a cancellation request to the manager? Cancellation is not guaranteed; the transfer may continue while the request is reviewed.";
+
+  @override
+  String get cancellationRequested => "Cancellation requested. The manager will review it; this does not cancel the transfer.";
+
+  @override
+  String get cancellationUnavailable => "Unable to request cancellation. Refresh the transfer status and try again.";
+
 }

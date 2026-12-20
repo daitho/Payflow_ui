@@ -1992,6 +1992,26 @@ abstract class AppLocalizations {
 
   String get payinRefundPending;
 
+  String get duplicateTitle;
+
+  String get duplicatePending;
+
+  String get duplicateCompleted;
+
+  String get duplicateProceed;
+
+  String get duplicateDecline;
+
+  String get duplicateRetry;
+
+  String get cancellationRequest;
+
+  String get cancellationConfirm;
+
+  String get cancellationRequested;
+
+  String get cancellationUnavailable;
+
 }
 
 class _AppLocalizationsDelegate

@@ -1045,4 +1045,35 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get payinRefundPending => 'धनवापसी की पुष्टि की प्रतीक्षा है।';
 
+
+  @override
+  String get duplicateTitle => "ध्यान दें";
+
+  @override
+  String get duplicatePending => "एक समान ट्रांसफ़र लंबित है या चल रहा है। क्या आप एक और भेजना चाहते हैं?";
+
+  @override
+  String get duplicateCompleted => "आपने पिछले 24 घंटों में यही ट्रांसफ़र किया है। क्या आप एक और भेजना चाहते हैं?";
+
+  @override
+  String get duplicateProceed => "हाँ, भेजें";
+
+  @override
+  String get duplicateDecline => "नहीं, ड्राफ़्ट छोड़ें";
+
+  @override
+  String get duplicateRetry => "एक समान ट्रांसफ़र मिला है। दोबारा कोशिश करने से पहले चेतावनी देखें।";
+
+  @override
+  String get cancellationRequest => "रद्द करने का अनुरोध करें";
+
+  @override
+  String get cancellationConfirm => "क्या प्रबंधक को रद्द करने का अनुरोध भेजें? रद्द होने की गारंटी नहीं है; समीक्षा के दौरान ट्रांसफ़र जारी रह सकता है।";
+
+  @override
+  String get cancellationRequested => "रद्द करने का अनुरोध दर्ज हुआ। प्रबंधक इसकी समीक्षा करेगा; ट्रांसफ़र रद्द नहीं हुआ है।";
+
+  @override
+  String get cancellationUnavailable => "रद्द करने का अनुरोध नहीं भेजा जा सका। स्थिति रीफ़्रेश करके फिर कोशिश करें।";
+
 }
