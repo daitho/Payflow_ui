@@ -10,10 +10,11 @@ import 'package:pay_flow_ui/features/transfer/presentation/view_model/transfer_v
 class _Transfers extends Fake implements TransferService {}
 class _Contacts extends Fake implements BeneficiaryService {}
 
-MobileMoneyFundingProgress payment(String status, {String? transfer, String id = 'intent'}) =>
+MobileMoneyFundingProgress payment(String status, {String? transfer, String id = 'intent',
+    String? paymentMethod}) =>
     MobileMoneyFundingProgress(paymentIntentId: id, status: status,
       depositId: 'deposit', depositStatus: 'PENDING', bankStatus: 'NOT_STARTED',
-      maskedIban: 'FR••1234', transferId: transfer);
+      maskedIban: 'FR••1234', transferId: transfer, paymentMethod: paymentMethod);
 
 class _Api implements MobileMoneySandboxFunding {
   MobileMoneyFundingProgress? active = payment('PENDING');
@@ -41,7 +42,75 @@ class _Api implements MobileMoneySandboxFunding {
   }
 }
 
+class _HistoryApi extends _Api implements PendingPaymentHistory, PayinCancellationRequests {
+  final cardPayment = payment('PENDING', paymentMethod: 'CARD');
+  int historyReads = 0, detailReads = 0, cancellations = 0;
+  bool? cancellationMobileMoney;
+
+  @override
+  Future<List<MobileMoneyFundingProgress>> pendingPayments() async {
+    historyReads++;
+    return [cardPayment];
+  }
+
+  @override
+  Future<MobileMoneyFundingProgress> pendingPayment(String paymentId) async {
+    expect(paymentId, cardPayment.paymentIntentId);
+    detailReads++;
+    return cardPayment;
+  }
+
+  @override
+  Future<void> requestCancellation(String paymentId, {bool mobileMoney = true}) async {
+    expect(paymentId, cardPayment.paymentIntentId);
+    cancellations++;
+    cancellationMobileMoney = mobileMoney;
+  }
+}
+
 void main() {
+  test('generic history uses the optional read interface', () async {
+    final api = _HistoryApi();
+    final tracker = PendingPayin(api);
+    addTearDown(tracker.dispose);
+    await tracker.refresh(() async {});
+    expect(tracker.payments, [api.cardPayment]);
+    expect(api.historyReads, 1);
+    expect(api.optionsCalls, 0);
+    expect(api.starts, 0);
+  });
+
+  testWidgets('card detail checks generic status and requests cancellation only after confirmation', (tester) async {
+    final api = _HistoryApi();
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: PendingPayinDetail(api: api, payment: api.cardPayment),
+    ));
+    await tester.pumpAndSettle();
+    final l10n = AppLocalizations.of(tester.element(find.byType(PendingPayinDetail)));
+    expect(api.detailReads, 0);
+    expect(api.cancellations, 0);
+    final iban = tester.widget<Text>(find.text(api.cardPayment.maskedIban));
+    expect(iban.textDirection, TextDirection.ltr);
+
+    await tester.tap(find.text(l10n.payinCheckStatus));
+    await tester.pumpAndSettle();
+    expect(api.detailReads, 1);
+    expect(api.reads, 0);
+
+    final cancellation = find.widgetWithText(OutlinedButton, l10n.cancellationRequest);
+    await tester.ensureVisible(cancellation);
+    await tester.tap(cancellation);
+    await tester.pumpAndSettle();
+    expect(api.cancellations, 0);
+    await tester.tap(find.widgetWithText(FilledButton, l10n.cancellationRequest));
+    await tester.pumpAndSettle();
+    expect(api.cancellations, 1);
+    expect(api.cancellationMobileMoney, isFalse);
+    expect(api.starts, 0);
+  });
+
   testWidgets('display and elapsed time never trigger provider status reads', (tester) async {
     final api = _Api();
     final tracker = PendingPayin(api);
