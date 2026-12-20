@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 import '../../../app/router/app_routes.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/mobile_money_sandbox_funding.dart';
@@ -30,7 +30,8 @@ class PendingPayin extends ChangeNotifier {
     try {
       final source = api;
       final current = source is PendingPaymentHistory
-          ? await source.pendingPayments() : (await source.options()).activePayments;
+          ? await (source as PendingPaymentHistory).pendingPayments()
+          : (await source.options()).activePayments;
       // The generic read model covers every funding method. Enrich only
       // matching mobile-money intents with the masked bank destination.
       var snapshots = current;
@@ -148,7 +149,7 @@ class _PendingPayinDetailState extends State<PendingPayinDetail> {
     try {
       final api = widget.api;
       final result = !_payment.mobileMoney && api is PendingPaymentHistory
-          ? await api.pendingPayment(_payment.paymentIntentId)
+          ? await (api as PendingPaymentHistory).pendingPayment(_payment.paymentIntentId)
           : await api.progress(_payment.paymentIntentId);
       if (!mounted) return;
       if (result.paymentIntentId != _payment.paymentIntentId) {
@@ -188,7 +189,8 @@ class _PendingPayinDetailState extends State<PendingPayinDetail> {
         ),
       );
       if (!mounted || accepted != true) return;
-      await api.requestCancellation(_payment.paymentIntentId, mobileMoney: _payment.mobileMoney);
+      await (api as PayinCancellationRequests).requestCancellation(
+        _payment.paymentIntentId, mobileMoney: _payment.mobileMoney);
       if (mounted) setState(() => _requested = true);
     } catch (_) {
       if (mounted) setState(() => _requestFailed = true);
