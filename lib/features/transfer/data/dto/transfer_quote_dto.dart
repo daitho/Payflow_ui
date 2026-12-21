@@ -5,6 +5,8 @@ final class TransferQuoteDto {
   const TransferQuoteDto(this.json);
 
   TransferQuote toDomain() => TransferQuote(
+    allowedFundingMethods: json['allowedFundingMethods'] == null ? null :
+        TransferFundingMethod.values.where((m) => (json['allowedFundingMethods'] as List).contains(m.apiValue)).toList(),
     id: json['quoteId'] as String,
     beneficiaryId: json['beneficiaryId'] as String,
     destinationId: json['destinationId'] as String,

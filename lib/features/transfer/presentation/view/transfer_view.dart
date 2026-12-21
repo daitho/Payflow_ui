@@ -1,3 +1,4 @@
+import '../../../payments/presentation/payin_copy.dart';
 import '../../../payments/presentation/pending_payin.dart';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
@@ -30,7 +31,6 @@ class _TransferViewState extends State<TransferView> {
   late final AppLinks _appLinks;
   late final TextEditingController _sentAmount;
   late final TextEditingController _receivedAmount;
-  TransferQuote? _synchronizedQuote;
   bool _openingReview = false;
 
   @override
@@ -51,20 +51,16 @@ class _TransferViewState extends State<TransferView> {
   }
 
   void _synchronizeQuotedAmount(TransferViewModel viewModel) {
-    final quote = viewModel.quote;
-    if (identical(quote, _synchronizedQuote)) return;
-    _synchronizedQuote = quote;
+    final input = viewModel.amountInput;
+    final amount = input == TransferAmountInput.sent ? viewModel.receivedAmount : viewModel.sentAmount;
+    final controller = input == TransferAmountInput.sent ? _receivedAmount : _sentAmount;
+    final expected = amount > 0 ? _editableDecimal(amount) : '';
+    if (controller.text == expected) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !identical(viewModel.quote, quote)) return;
-      if (quote == null) {
-        (viewModel.amountInput == TransferAmountInput.sent ? _receivedAmount : _sentAmount).clear();
-        return;
-      }
-      if (viewModel.amountInput == TransferAmountInput.sent) {
-        _setAmountText(_receivedAmount, quote.receivedAmount);
-      } else {
-        _setAmountText(_sentAmount, quote.sentAmount);
-      }
+      if (!mounted || viewModel.amountInput != input) return;
+      final current = input == TransferAmountInput.sent ? viewModel.receivedAmount : viewModel.sentAmount;
+      if (current != amount || controller.text == expected) return;
+      if (amount > 0) { _setAmountText(controller, amount); } else { controller.clear(); }
     });
   }
 
@@ -77,20 +73,20 @@ class _TransferViewState extends State<TransferView> {
   }
 
   void _changeSentAmount(TransferViewModel viewModel, String value) {
-    _receivedAmount.clear();
     viewModel.setSentAmount(value);
+    if (viewModel.receivedAmount > 0) { _setAmountText(_receivedAmount, viewModel.receivedAmount); } else { _receivedAmount.clear(); }
   }
 
   void _changeReceivedAmount(TransferViewModel viewModel, String value) {
-    _sentAmount.clear();
     viewModel.setReceivedAmount(value);
+    if (viewModel.sentAmount > 0) { _setAmountText(_sentAmount, viewModel.sentAmount); } else { _sentAmount.clear(); }
   }
 
   void _selectSuggestedAmount(TransferViewModel viewModel, num amount) {
     FocusScope.of(context).unfocus();
     _setAmountText(_sentAmount, amount);
-    _receivedAmount.clear();
     viewModel.selectSuggestedAmount(amount);
+    if (viewModel.receivedAmount > 0) { _setAmountText(_receivedAmount, viewModel.receivedAmount); } else { _receivedAmount.clear(); }
   }
 
   Future<void> _chooseBeneficiary(TransferViewModel vm) async {
@@ -127,7 +123,6 @@ class _TransferViewState extends State<TransferView> {
           onConfirm: () => _confirmPayment(vm),
           onAbandoned: () {
             vm.abandonDraft();
-            _synchronizedQuote = null;
             _sentAmount.text = vm.initialAmountText;
             _receivedAmount.clear();
             Navigator.of(sheetContext).pop();
@@ -280,7 +275,7 @@ class _TransferViewState extends State<TransferView> {
     final quote = vm.quote;
     final flag = contact == null ? '' : beneficiaryFlag(contact.countryCode);
     final fundingMethods = vm.availableFundingMethods;
-    final cards = vm.isBankTransfer ? const <SavedPaymentCard>[] : vm.savedCards;
+    final cards = fundingMethods.contains(TransferFundingMethod.card) ? vm.savedCards : const <SavedPaymentCard>[];
     final fundingValue = vm.fundingSelectionValue;
     final fundingValues = [
       for (final method in fundingMethods)
@@ -434,21 +429,22 @@ class _TransferViewState extends State<TransferView> {
                           const SizedBox(height: 12),
                           if (vm.sourcesLoading)
                             const LinearProgressIndicator()
+                          else if (vm.operatorSelectionRequired)
+                            TextButton(
+                              onPressed: vm.confirming || vm.unresolvedSubmission ? null : () async {
+                                await context.push(AppRoutes.accountInformation);
+                                if (mounted) await vm.refreshMobileMoney();
+                              },
+                              child: Text(payinText(context, 'choose')),
+                            )
                           else if (!vm.mobileMoneyAvailable)
                             _InlineError(
                               message: vm.sourcesFailed ? l10n.walletLoadFailed : l10n.payinNoSource,
                               onRetry: vm.refreshMobileMoney,
                             )
                           else
-                            DropdownButtonFormField<String>(
-                              key: ValueKey('mobile-source-${vm.sourceProvider}'),
-                              initialValue: vm.sourceProviders.any((p) => p.provider == vm.sourceProvider) ? vm.sourceProvider : null,
-                              isExpanded: true,
-                              decoration: _methodFieldDecoration(context).copyWith(labelText: l10n.payinChooseNetwork),
-                              items: [for (final p in vm.sourceProviders) DropdownMenuItem(value: p.provider,
-                                child: Text('${p.label} · ${p.maskedPhone}', overflow: TextOverflow.ellipsis))],
-                              onChanged: vm.busy || vm.unresolvedSubmission ? null : vm.selectSourceProvider,
-                            ),
+                            Text(vm.sourceFundingLabel ?? l10n.fundingMobileMoney,
+                              style: Theme.of(context).textTheme.bodyMedium),
                           const SizedBox(height: 12),
                         ],
                         if (vm.mobilePayment != null) _MobileMoneyStatus(viewModel: vm),
@@ -501,7 +497,7 @@ class _TransferViewState extends State<TransferView> {
                                   },
                           ),
                         ),
-                        if (!vm.isBankTransfer) Align(
+                        if (vm.cardManagementAvailable) Align(
                           alignment: Alignment.centerLeft,
                           child: TextButton.icon(
                             onPressed: vm.confirming || vm.unresolvedSubmission ? null : () async {
@@ -527,6 +523,10 @@ class _TransferViewState extends State<TransferView> {
                           label: l10n.transferFee,
                           value: _money(context, quote.fee, quote.sentCurrency),
                         ),
+                      ] else if (vm.hasEstimatedAmount) ...[
+                        Text(payinText(context, 'estimate'),
+                          style: Theme.of(context).textTheme.bodySmall),
+                        if (vm.quoting) const LinearProgressIndicator(),
                       ] else if (contact != null && vm.quoting)
                         const LinearProgressIndicator()
                       else if (contact == null)

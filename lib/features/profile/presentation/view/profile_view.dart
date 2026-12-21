@@ -1,3 +1,4 @@
+import '../../../payments/presentation/payin_copy.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -58,7 +59,10 @@ class ProfileView extends StatelessWidget {
                     iconBackgroundColor: const Color(0xFFFFF0E8),
                     title: l10n.accountInformation,
                     subtitle: l10n.accountInformationSubtitle,
-                    onTap: () => context.push(AppRoutes.accountInformation),
+                    onTap: () async {
+                      await context.push(AppRoutes.accountInformation);
+                      await viewModel.refreshPayin();
+                    },
                   ),
                   const _Divider(),
                   ProfileMenuTile(
@@ -75,8 +79,8 @@ class ProfileView extends StatelessWidget {
                     iconColor: const Color(0xFF24466E),
                     iconBackgroundColor: const Color(0xFFEAF1F8),
                     title: cardText(context, 'title'),
-                    subtitle: cardText(context, 'intro'),
-                    onTap: () => context.push(AppRoutes.paymentCards),
+                    subtitle: viewModel.cardAvailable ? cardText(context, 'intro') : payinText(context, 'unavailable'),
+                    onTap: viewModel.cardAvailable ? () => context.push(AppRoutes.paymentCards) : null,
                   ),
                 ],
               ),

@@ -10,6 +10,7 @@ class RegisterService {
     : _authRepository = authRepository;
 
   Future<VerificationChallengeModel> register({
+    String? mobileMoneyOperator,
     required String firstName,
     required String lastName,
     required String email,
@@ -19,6 +20,7 @@ class RegisterService {
   }) {
     return _authRepository.register(
       RegisterCommand(
+        mobileMoneyOperator: mobileMoneyOperator,
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         email: email.trim().toLowerCase(),

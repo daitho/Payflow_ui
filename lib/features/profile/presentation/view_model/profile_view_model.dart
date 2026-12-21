@@ -1,3 +1,4 @@
+import '../../../payments/domain/payin_preferences_repository.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/service/session_service.dart';
@@ -6,9 +7,31 @@ import '../../domain/model/profile_model.dart';
 class ProfileViewModel extends ChangeNotifier {
   final SessionService _sessionService;
 
-  ProfileViewModel({required SessionService sessionService})
+  ProfileViewModel({required SessionService sessionService, this.payinRepository})
     : _sessionService = sessionService {
     _sessionService.addListener(_onSessionChanged);
+    refreshPayin();
+  }
+
+  final PayinPreferencesRepository? payinRepository;
+  bool cardAvailable = false;
+  bool _disposed = false;
+  int _generation = 0;
+  Future<void> refreshPayin() async {
+    final generation = ++_generation;
+    if (payinRepository == null) return;
+    bool available = false;
+    try {
+      if (_sessionService.currentUser != null) {
+        available = (await payinRepository!.read()).cardAvailable;
+      }
+    } catch (_) {
+      // Fail closed on unavailable capabilities.
+    }
+    if (!_disposed && generation == _generation) {
+      cardAvailable = available;
+      notifyListeners();
+    }
   }
 
   // =========================================================
@@ -36,6 +59,8 @@ class ProfileViewModel extends ChangeNotifier {
   // SESSION CHANGED
   // =========================================================
   void _onSessionChanged() {
+    cardAvailable = false;
+    refreshPayin();
     notifyListeners();
   }
 
@@ -44,6 +69,7 @@ class ProfileViewModel extends ChangeNotifier {
   // =========================================================
   @override
   void dispose() {
+    _disposed = true;
     _sessionService.removeListener(_onSessionChanged);
     super.dispose();
   }

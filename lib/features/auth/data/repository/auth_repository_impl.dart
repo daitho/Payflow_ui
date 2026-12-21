@@ -75,6 +75,7 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<VerificationChallengeModel> register(RegisterCommand command) async {
     final deviceContext = await _deviceService.getDeviceContext();
     var registerRequestDto = RegisterRequestDto(
+      mobileMoneyOperator: command.mobileMoneyOperator,
       lastName: command.lastName,
       firstName: command.firstName,
       email: command.email,

@@ -1,3 +1,5 @@
+import '../../features/payments/data/dio_payin_preferences_repository.dart';
+import '../../features/transfer/data/service_api/dio_transfer_rate_preview_repository.dart';
 import '../../features/profile/data/dio_account_repository.dart';
 import '../../features/profile/presentation/view/account_information_view.dart';
 import '../../features/profile/presentation/view_model/account_view_model.dart';
@@ -291,6 +293,7 @@ GoRouter _createRouter() {
               savedCardService: _savedCardService,
               fundingService: _stripeFundingService,
               mobileMoneyFunding: PawaPaySandboxFundingService(_dioClient.dio),
+              ratePreviewRepository: DioTransferRatePreviewRepository(_dioClient.dio),
               seed: seed,
             )..initialize(),
             child: const TransferView(),
@@ -439,7 +442,8 @@ GoRouter _createRouter() {
         path: AppRoutes.register,
         builder: (context, state) {
           return ChangeNotifierProvider(
-            create: (_) => RegisterViewModel(registerService: _registerService),
+            create: (_) => RegisterViewModel(registerService: _registerService,
+                payinRepository: DioPayinPreferencesRepository(_dioClient.dio)),
             child: const RegisterView(),
           );
         },
@@ -477,7 +481,8 @@ GoRouter _createRouter() {
               ),
               ChangeNotifierProvider<ProfileViewModel>(
                 create: (_) =>
-                    ProfileViewModel(sessionService: _sessionService),
+                    ProfileViewModel(sessionService: _sessionService,
+                        payinRepository: DioPayinPreferencesRepository(_dioClient.dio)),
               ),
 
               ChangeNotifierProvider<CurrentDeviceViewModel>(
@@ -545,6 +550,7 @@ GoRouter _createRouter() {
           create: (_) => AccountViewModel(
             DioAccountRepository(_dioClient.dio),
             _sessionService.syncAccountPhone,
+            payinRepository: DioPayinPreferencesRepository(_dioClient.dio),
           ),
           child: const AccountInformationView(),
         ),

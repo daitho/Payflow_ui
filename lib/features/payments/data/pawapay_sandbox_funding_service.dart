@@ -17,6 +17,7 @@ class PawaPaySandboxFundingService implements MobileMoneySandboxFunding, DraftFu
     final data = (await _dio.get<Map<String, dynamic>>('$_path/options',
       queryParameters: includePending ? null : const {'includePending': false})).data!;
     return MobileMoneyFundingOptions(enabled: data['enabled'] == true,
+      operatorSelectionRequired: data['operatorSelectionRequired'] == true,
       sourceCurrency: data['sourceCurrency'] as String?,
       activePayments: (data['activePayments'] as List?)?.map((raw) =>
           _progress(Map<String, dynamic>.from(raw as Map))).toList(growable: false),

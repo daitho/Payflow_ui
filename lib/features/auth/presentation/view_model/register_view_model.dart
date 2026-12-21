@@ -1,3 +1,4 @@
+import '../../../payments/domain/payin_preferences_repository.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../domain/exception/registration_exception.dart';
@@ -6,9 +7,46 @@ import '../../domain/service/register_service.dart';
 
 class RegisterViewModel extends ChangeNotifier {
   final RegisterService _registerService;
-  RegisterViewModel({required RegisterService registerService})
+  RegisterViewModel({required RegisterService registerService, this.payinRepository})
     : _registerService = registerService;
 
+  final PayinPreferencesRepository? payinRepository;
+  List<PayinOperator> mobileOperators = const [];
+  String? mobileMoneyOperator;
+  bool operatorLoading = false, operatorFailed = false;
+  int _catalogGeneration = 0;
+  bool _catalogDisposed = false;
+  Future<void> loadOperators(String country) async {
+    if (payinRepository == null) return;
+    final generation = ++_catalogGeneration;
+    mobileOperators = const [];
+    mobileMoneyOperator = null;
+    operatorLoading = true;
+    operatorFailed = false;
+    notifyListeners();
+    try {
+      final result = await payinRepository!.operators(country);
+      if (!_catalogDisposed && generation == _catalogGeneration) mobileOperators = result;
+    } catch (_) {
+      if (!_catalogDisposed && generation == _catalogGeneration) operatorFailed = true;
+    } finally {
+      if (!_catalogDisposed && generation == _catalogGeneration) {
+        operatorLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+  void selectMobileOperator(String? value) {
+    if (mobileOperators.any((o) => o.code == value)) {
+      mobileMoneyOperator = value;
+      notifyListeners();
+    }
+  }
+  @override
+  void dispose() {
+    _catalogDisposed = true;
+    super.dispose();
+  }
   VerificationChallengeModel? _challenge;
   String? _errorMessage;
 
@@ -271,7 +309,8 @@ class RegisterViewModel extends ChangeNotifier {
         passwordInvalid ||
         confirmPasswordEmpty ||
         passwordMismatch ||
-        !_termsAccepted) {
+        !_termsAccepted || operatorLoading || operatorFailed ||
+        (mobileOperators.isNotEmpty && mobileMoneyOperator == null)) {
       return false;
     }
 
@@ -289,6 +328,7 @@ class RegisterViewModel extends ChangeNotifier {
         phoneE164: cleanPhoneE164,
         residenceCountryIsoCode2: residenceCountryIsoCode2,
         password: password,
+        mobileMoneyOperator: mobileMoneyOperator,
       );
       return true;
     } on RegistrationException catch (error) {

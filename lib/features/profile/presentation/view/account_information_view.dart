@@ -1,3 +1,4 @@
+import '../../../payments/presentation/payin_copy.dart';
 import 'dart:async';
 import 'package:provider/provider.dart';
 import 'package:flutter/material.dart';
@@ -197,6 +198,23 @@ class _AccountInformationState extends State<AccountInformationView> {
           ]),
           _section(tr('Téléphone', 'Phone'), [
             _row(tr('Numéro actuel', 'Current number'), u.phone, verified: u.phoneVerified),
+            if (vm.payinFailed)
+              TextButton(onPressed: busy ? null : () => _run(vm.refreshPayin), child: Text(l.retry)),
+            if (vm.payin?.operators.isNotEmpty == true) ...[
+              DropdownButtonFormField<String>(
+                key: ValueKey('operator-${vm.payin?.operatorCode}'),
+                initialValue: vm.payin!.operators.any((o) => o.code == vm.payin!.operatorCode)
+                    ? vm.payin!.operatorCode : null,
+                decoration: InputDecoration(labelText: payinText(context, 'operator')),
+                isExpanded: true,
+                items: [for (final operator in vm.payin!.operators)
+                  DropdownMenuItem(value: operator.code, child: Text(operator.label))],
+                onChanged: busy || !u.phoneVerified ? null : (code) {
+                  if (code != null) _run(() => vm.selectOperator(code));
+                },
+              ),
+              if (!u.phoneVerified) Text(payinText(context, 'verify')),
+            ],
             if (edit == 'phone') ...[
               _field(phoneController, tr('Numéro à vérifier', 'Number to verify'), 24),
               if (challenge != null) ...[

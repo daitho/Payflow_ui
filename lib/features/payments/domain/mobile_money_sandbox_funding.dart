@@ -24,13 +24,14 @@ class MobileMoneyFundingProgress {
 
 class MobileMoneyFundingOptions {
   final bool enabled;
+  final bool operatorSelectionRequired;
   final String? sourceCurrency;
   final List<MobileMoneyFundingOption> providers;
   final MobileMoneyFundingProgress? activePayment;
   final List<MobileMoneyFundingProgress>? _activePayments;
   List<MobileMoneyFundingProgress> get activePayments =>
       _activePayments ?? (activePayment == null ? const [] : [activePayment!]);
-  const MobileMoneyFundingOptions({required this.enabled, this.sourceCurrency,
+  const MobileMoneyFundingOptions({required this.enabled, this.operatorSelectionRequired = false, this.sourceCurrency,
     this.providers = const [], this.activePayment, List<MobileMoneyFundingProgress>? activePayments})
       : _activePayments = activePayments;
 }

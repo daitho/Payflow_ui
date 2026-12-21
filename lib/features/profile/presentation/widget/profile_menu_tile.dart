@@ -6,7 +6,7 @@ class ProfileMenuTile extends StatelessWidget {
   final Color iconBackgroundColor;
   final String title;
   final String subtitle;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final Widget? trailing;
 
   const ProfileMenuTile({
@@ -22,7 +22,9 @@ class ProfileMenuTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return Opacity(
+      opacity: onTap == null ? 0.48 : 1,
+      child: InkWell(
       onTap: onTap,
 
       child: Padding(
@@ -81,6 +83,6 @@ class ProfileMenuTile extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ));
   }
 }

@@ -50,8 +50,10 @@ class TransferQuote {
   final String receivedCurrency;
   final DateTime expiresAt;
   final String status;
+  final List<TransferFundingMethod>? allowedFundingMethods;
 
   const TransferQuote({
+    this.allowedFundingMethods,
     required this.id,
     required this.beneficiaryId,
     required this.destinationId,

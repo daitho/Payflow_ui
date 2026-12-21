@@ -1,4 +1,5 @@
 class RegisterRequestDto {
+  final String? mobileMoneyOperator;
   final String lastName;
   final String? firstName;
   final String email;
@@ -10,6 +11,7 @@ class RegisterRequestDto {
   final String? deviceName;
 
   const RegisterRequestDto({
+    this.mobileMoneyOperator,
     required this.lastName,
     this.firstName,
     required this.email,
@@ -22,6 +24,7 @@ class RegisterRequestDto {
   });
 
   Map<String, dynamic> toJson() => {
+    if (mobileMoneyOperator != null) 'mobileMoneyOperator': mobileMoneyOperator,
     'lastName': lastName,
     'firstName': firstName,
     'email': email,

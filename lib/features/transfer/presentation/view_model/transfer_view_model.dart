@@ -1,3 +1,5 @@
+import '../../domain/model/transfer_rate_preview.dart';
+import '../../domain/service/transfer_amount_preview.dart';
 import '../../../payments/domain/test_funding_service.dart';
 import '../../../payments/domain/mobile_money_sandbox_funding.dart';
 import 'dart:async';
@@ -20,6 +22,53 @@ import '../../domain/service/transfer_funding_availability.dart';
 
 class TransferViewModel extends ChangeNotifier {
   final TransferService _transfers;
+  final TransferRatePreviewRepository? ratePreviewRepository;
+  TransferRatePreview? _preview;
+  String? _previewKey, _loadingPreviewKey;
+  int _previewGeneration = 0;
+  String get _rateKey => '${_beneficiary?.id}:${_selectedOperatorId}:$_sentCurrency';
+  TransferRatePreview? get _validPreview =>
+      _previewKey == _rateKey && _preview?.valid == true ? _preview : null;
+  bool get hasEstimatedAmount => _quote == null && _validPreview != null &&
+      _sentAmount > 0 && _receivedAmount > 0;
+  bool get operatorSelectionRequired => _mobileOptions?.operatorSelectionRequired == true;
+  List<TransferFundingMethod>? get _policyMethods => _quote?.allowedFundingMethods ?? _validPreview?.methods;
+  bool get cardManagementAvailable => !isBankTransfer &&
+      (_policyMethods?.contains(TransferFundingMethod.card) ??
+          (ratePreviewRepository == null || !const {'XAF', 'XOF'}.contains(_sentCurrency)));
+  void _applyEstimate() {
+    final preview = _validPreview;
+    if (preview == null || _quote != null) return;
+    if (_amountInput == TransferAmountInput.sent) {
+      _receivedAmount = TransferAmountPreview.convert(amount: _sentAmount,
+          rate: preview.rate, reverse: false, precision: preview.targetPrecision);
+    } else {
+      _sentAmount = TransferAmountPreview.convert(amount: _receivedAmount,
+          rate: preview.rate, reverse: true, precision: preview.sourcePrecision);
+    }
+  }
+  Future<void> _loadRatePreview({String? destinationId}) async {
+    final repository = ratePreviewRepository, contact = _beneficiary;
+    if (_disposed || repository == null || contact == null || unresolvedSubmission || collectionPending) return;
+    final destination = destinationId ?? (_selectedOperatorId == contact.operatorId ? contact.destinationId : null);
+    final key = _rateKey;
+    if (destination == null || _validPreview != null || _loadingPreviewKey == key) return;
+    final generation = ++_previewGeneration;
+    _loadingPreviewKey = key;
+    try {
+      final result = await repository.read(contact.id, destination);
+      if (_disposed || generation != _previewGeneration || key != _rateKey || result.sourceCurrency != _sentCurrency) return;
+      _preview = result;
+      _previewKey = key;
+      _applyEstimate();
+      _notify();
+    } catch (_) {
+      // Degrade to the authoritative debounced quote; never reuse an old corridor rate.
+    } finally {
+      if (generation == _previewGeneration) _loadingPreviewKey = null;
+    }
+  }
+
   final BeneficiaryService _beneficiaries;
   final SavedPaymentCardService? _savedCardService;
   final TestFundingService? _fundingService;
@@ -188,14 +237,18 @@ class TransferViewModel extends ChangeNotifier {
   bool get supportsStripeApplePay => _fundingService?.supportsApplePay == true;
   bool get supportsStripeGooglePay => _fundingService?.supportsGooglePay == true;
   bool get applePayRequiresIos => kIsWeb || defaultTargetPlatform != TargetPlatform.iOS;
-  List<TransferFundingMethod> get availableFundingMethods =>
-      isBankTransfer ? const [TransferFundingMethod.mobileMoney] : TransferFundingAvailability.resolve(
+  List<TransferFundingMethod> get availableFundingMethods {
+    final local = isBankTransfer ? const [TransferFundingMethod.mobileMoney] : TransferFundingAvailability.resolve(
         supportsApplePay: !stripeEnabled || supportsStripeApplePay,
         supportsGooglePay: stripeEnabled ? supportsStripeGooglePay
             : kIsWeb || (defaultTargetPlatform != TargetPlatform.iOS &&
                 defaultTargetPlatform != TargetPlatform.fuchsia),
         hasSavedCard: hasSavedCard,
       );
+    final policy = _policyMethods;
+    if (policy == null) return local;
+    return local.where(policy.contains).toList(growable: false);
+  }
   String? get fundingSelectionValue {
     if (paymentConfigurationLoading || !availableFundingMethods.contains(_fundingMethod)) return null;
     return _fundingMethod == TransferFundingMethod.card
@@ -211,6 +264,7 @@ class TransferViewModel extends ChangeNotifier {
     SavedPaymentCardService? savedCardService,
     TestFundingService? fundingService,
     MobileMoneySandboxFunding? mobileMoneyFunding,
+    this.ratePreviewRepository,
     this.seed = const TransferDraftSeed(),
     Uuid uuid = const Uuid(),
   }) : _transfers = transferService,
@@ -396,6 +450,7 @@ class TransferViewModel extends ChangeNotifier {
       _beneficiary = contact;
       if (contact.isBankAccount) _fundingMethod = TransferFundingMethod.mobileMoney;
       _selectedOperatorId = contact.operatorId;
+      unawaited(_loadRatePreview());
       await _requestQuote();
     } on BeneficiaryException {
       if (!_disposed) _error = TransferFailure.notFound;
@@ -475,6 +530,8 @@ class TransferViewModel extends ChangeNotifier {
   void selectBeneficiary(BeneficiaryContact contact) {
     if (_disposed || _confirming || collectionPending || unresolvedSubmission) return;
     _beneficiary = contact;
+    _preview = null;
+    if (_amountInput == TransferAmountInput.sent) { _receivedAmount = 0; } else { _sentAmount = 0; }
     if (contact.isBankAccount) {
       _fundingMethod = TransferFundingMethod.mobileMoney;
       if (!mobileMoneyAvailable) unawaited(refreshMobileMoney());
@@ -490,6 +547,8 @@ class TransferViewModel extends ChangeNotifier {
     if (_disposed || _confirming || collectionPending || unresolvedSubmission || _selectedOperatorId == operatorId ||
         !payoutOptions.any((option) => option.id == operatorId)) return;
     _selectedOperatorId = operatorId;
+    _preview = null;
+    if (_amountInput == TransferAmountInput.sent) { _receivedAmount = 0; } else { _sentAmount = 0; }
     _invalidateQuote();
     _scheduleQuote();
     _notify();
@@ -771,10 +830,12 @@ class TransferViewModel extends ChangeNotifier {
 
   void _scheduleQuote() {
     _quoteDebounce?.cancel();
+    if (_validPreview == null) unawaited(_loadRatePreview());
+    _applyEstimate();
     if (_beneficiary == null || !hasUsableDestination || _activeAmount <= 0) {
       return;
     }
-    _quoteDebounce = Timer(const Duration(milliseconds: 550), _requestQuote);
+    _quoteDebounce = Timer(const Duration(milliseconds: 300), _requestQuote);
   }
 
   Future<void> _requestQuote() async {
@@ -796,6 +857,7 @@ class TransferViewModel extends ChangeNotifier {
           ? contact.destinationId!
           : await _resolveAlternativeDestination(contact, operatorId);
       if (_disposed || generation != _quoteGeneration) return;
+      unawaited(_loadRatePreview(destinationId: destinationId));
       final result = await _transfers.createQuote(
         beneficiaryId: contact.id,
         destinationId: destinationId,
@@ -884,10 +946,8 @@ class TransferViewModel extends ChangeNotifier {
 
   void _notify() {
     if (_disposed) return;
-    if (!unresolvedSubmission && !paymentConfigurationLoading && availableFundingMethods.isNotEmpty && !availableFundingMethods.contains(_fundingMethod)) {
+    if (!unresolvedSubmission && !collectionPending && !paymentConfigurationLoading && availableFundingMethods.isNotEmpty && !availableFundingMethods.contains(_fundingMethod)) {
       _fundingMethod = availableFundingMethods.first;
-      _invalidateQuote();
-      _scheduleQuote();
     }
     notifyListeners();
   }
@@ -897,6 +957,7 @@ class TransferViewModel extends ChangeNotifier {
     _disposed = true;
     _quoteDebounce?.cancel();
     _quoteGeneration++;
+    _previewGeneration++;
     super.dispose();
   }
 }

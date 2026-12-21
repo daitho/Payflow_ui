@@ -1,3 +1,4 @@
+import '../../../payments/presentation/payin_copy.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -39,6 +40,9 @@ class _RegisterViewState extends State<RegisterView> {
   void initState() {
     super.initState();
     _selectedCountry = Country.parse('FR');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<RegisterViewModel>().loadOperators(_selectedCountry!.countryCode);
+    });
     _passwordFocusNode.addListener(() {
       setState(() {
         _showPasswordRules = _passwordFocusNode.hasFocus;
@@ -55,6 +59,7 @@ class _RegisterViewState extends State<RegisterView> {
         setState(() {
           _selectedCountry = country;
         });
+        context.read<RegisterViewModel>().loadOperators(country.countryCode);
       },
     );
   }
@@ -393,6 +398,7 @@ class _RegisterViewState extends State<RegisterView> {
           // PHONE
           // ===================================================
           _buildPhoneBlock(),
+           _buildMobileOperator(),
 
           const SizedBox(height: 2),
 
@@ -587,6 +593,26 @@ class _RegisterViewState extends State<RegisterView> {
   // PHONE
   // =========================================================
 
+  Widget _buildMobileOperator() {
+    final vm = context.watch<RegisterViewModel>();
+    if (vm.operatorLoading) return const LinearProgressIndicator();
+    if (vm.operatorFailed) return TextButton(
+      onPressed: () => vm.loadOperators(_selectedCountry!.countryCode),
+      child: Text(AppLocalizations.of(context).retry));
+    if (vm.mobileOperators.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: DropdownButtonFormField<String>(
+        key: ValueKey(_selectedCountry!.countryCode),
+        initialValue: vm.mobileMoneyOperator,
+        decoration: InputDecoration(labelText: payinText(context, 'operator')),
+        isExpanded: true,
+        items: [for (final operator in vm.mobileOperators)
+          DropdownMenuItem(value: operator.code, child: Text(operator.label))],
+        onChanged: vm.selectMobileOperator,
+      ),
+    );
+  }
   Widget _buildPhoneBlock() {
     final l10n = AppLocalizations.of(context);
     final viewModel = context.read<RegisterViewModel>();

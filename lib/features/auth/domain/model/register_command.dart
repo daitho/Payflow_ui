@@ -1,6 +1,7 @@
 import 'verification_channel.dart';
 
 class RegisterCommand {
+  final String? mobileMoneyOperator;
   final String firstName;
   final String lastName;
   final String email;
@@ -10,6 +11,7 @@ class RegisterCommand {
   final VerificationChannel verificationChannel;
 
   const RegisterCommand({
+    this.mobileMoneyOperator,
     required this.firstName,
     required this.lastName,
     required this.email,
