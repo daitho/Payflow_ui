@@ -35,7 +35,7 @@ class TransferViewModel extends ChangeNotifier {
   List<TransferFundingMethod>? get _policyMethods => _quote?.allowedFundingMethods ?? _validPreview?.methods;
   bool get cardManagementAvailable => !isBankTransfer &&
       (_policyMethods?.contains(TransferFundingMethod.card) ??
-          (ratePreviewRepository == null || !const {'XAF', 'XOF'}.contains(_sentCurrency)));
+          (ratePreviewRepository == null || !(const {'XAF', 'XOF'}.contains(_sentCurrency))));
   void _applyEstimate() {
     final preview = _validPreview;
     if (preview == null || _quote != null) return;
@@ -246,7 +246,10 @@ class TransferViewModel extends ChangeNotifier {
         hasSavedCard: hasSavedCard,
       );
     final policy = _policyMethods;
-    if (policy == null) return local;
+    if (policy == null) {
+      if (ratePreviewRepository != null && !isBankTransfer && const {'XAF', 'XOF'}.contains(_sentCurrency)) return const [];
+      return local;
+    }
     return local.where(policy.contains).toList(growable: false);
   }
   String? get fundingSelectionValue {
@@ -923,7 +926,8 @@ class TransferViewModel extends ChangeNotifier {
 
   num _parseAmount(String rawValue) {
     final normalized = rawValue.trim().replaceAll(',', '.');
-    return num.tryParse(normalized) ?? 0;
+    final parsed = num.tryParse(normalized);
+    return parsed != null && parsed.isFinite && parsed > 0 ? parsed : 0;
   }
 
   void _invalidateQuote() {

@@ -605,7 +605,8 @@ class _RegisterViewState extends State<RegisterView> {
       child: DropdownButtonFormField<String>(
         key: ValueKey(_selectedCountry!.countryCode),
         initialValue: vm.mobileMoneyOperator,
-        decoration: InputDecoration(labelText: payinText(context, 'operator')),
+        decoration: InputDecoration(labelText: payinText(context, 'operator'),
+          errorText: vm.operatorRequiredError ? payinText(context, 'required') : null),
         isExpanded: true,
         items: [for (final operator in vm.mobileOperators)
           DropdownMenuItem(value: operator.code, child: Text(operator.label))],

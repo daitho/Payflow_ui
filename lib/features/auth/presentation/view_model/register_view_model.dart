@@ -14,6 +14,7 @@ class RegisterViewModel extends ChangeNotifier {
   List<PayinOperator> mobileOperators = const [];
   String? mobileMoneyOperator;
   bool operatorLoading = false, operatorFailed = false;
+  bool operatorRequiredError = false;
   int _catalogGeneration = 0;
   bool _catalogDisposed = false;
   Future<void> loadOperators(String country) async {
@@ -21,6 +22,7 @@ class RegisterViewModel extends ChangeNotifier {
     final generation = ++_catalogGeneration;
     mobileOperators = const [];
     mobileMoneyOperator = null;
+    operatorRequiredError = false;
     operatorLoading = true;
     operatorFailed = false;
     notifyListeners();
@@ -39,6 +41,7 @@ class RegisterViewModel extends ChangeNotifier {
   void selectMobileOperator(String? value) {
     if (mobileOperators.any((o) => o.code == value)) {
       mobileMoneyOperator = value;
+      operatorRequiredError = false;
       notifyListeners();
     }
   }
@@ -295,6 +298,7 @@ class RegisterViewModel extends ChangeNotifier {
     _confirmPasswordHasError = confirmPasswordEmpty;
     _passwordMismatch = passwordMismatch;
     _termsHasError = !_termsAccepted;
+    operatorRequiredError = mobileOperators.isNotEmpty && mobileMoneyOperator == null;
     notifyListeners();
 
     // =========================================================
